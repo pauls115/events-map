@@ -28,7 +28,8 @@
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
     background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px;
   }
-  .container { max-width: 960px; margin: 0 auto; }
+  .container { max-width: 960px; margin: 0 auto; transition: max-width 0.2s; }
+  .container.wide { max-width: 1400px; }
   h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
   .subtitle { color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
   .card {
@@ -133,23 +134,32 @@
   .v2-badge-new { background: var(--blue-light); color: var(--blue); }
   .v2-worst { color: var(--danger); font-weight: 600; }
   .v2-city-name { font-weight: 600; }
+  .scan-detail-row td { background: var(--bg); }
+  tr[style*="cursor: pointer"]:hover td, tr[style*="cursor:pointer"]:hover td { background: rgba(74,108,247,0.04); }
   .v2-hours { font-size: 11px; font-variant-numeric: tabular-nums; }
 
-  .heatmap-table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
-  .heatmap-table th { font-size: 10px; font-weight: 600; color: var(--text-secondary); text-align: center; padding: 2px 0; }
-  .heatmap-table td { text-align: center; border-radius: 6px; position: relative; transition: transform 0.1s; }
-  .heatmap-table td:hover { transform: scale(1.08); z-index: 2; }
-  .heatmap-cell { padding: 8px 2px; border-radius: 6px; cursor: default; position: relative; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .heatmap-cell .hm-hour { font-size: 11px; font-weight: 700; line-height: 1; }
-  .heatmap-cell .hm-uh { font-size: 10px; line-height: 1.2; margin-top: 2px; }
-  .heatmap-cell .hm-orders { font-size: 9px; line-height: 1.1; opacity: 0.8; }
-  .heatmap-cell .hm-flag { position: absolute; top: 2px; right: 3px; font-size: 8px; }
-  .heatmap-cell.hm-flagged { box-shadow: inset 0 0 0 2px var(--danger); }
-  .heatmap-legend { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
-  .heatmap-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
-  .heatmap-legend-swatch { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
+  .tl-chart { position: relative; }
+  .tl-wrapper { display: flex; align-items: flex-end; gap: 2px; height: 180px; }
+  .tl-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+  .tl-bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 2px; transition: opacity 0.15s; position: relative; cursor: default; }
+  .tl-bar:hover { opacity: 0.85; }
+  .tl-bar.tl-flagged { box-shadow: inset 0 0 0 2px rgba(220,53,69,0.6); }
+  .tl-bar-label { font-size: 9px; font-weight: 600; color: #fff; text-align: center; padding: 2px 0; position: absolute; top: 4px; left: 0; right: 0; }
+  .tl-threshold-line { position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(220,53,69,0.4); pointer-events: none; z-index: 1; }
+  .tl-threshold-label { position: absolute; right: 4px; font-size: 9px; color: var(--danger); font-weight: 600; transform: translateY(-100%); }
+  .tl-grid { display: flex; gap: 2px; margin-top: 0; }
+  .tl-grid-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .tl-grid-cell { width: 100%; text-align: center; font-size: 9px; padding: 3px 0; line-height: 1.2; }
+  .tl-grid-cell.tl-hdr { font-weight: 700; font-size: 10px; color: var(--text-secondary); padding: 5px 0 3px; }
+  .tl-grid-cell.tl-metric { border-radius: 3px; font-weight: 600; font-size: 9px; }
+  .tl-row-label { width: 40px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; }
+  .tl-row-label span { font-size: 9px; font-weight: 600; color: var(--text-secondary); text-align: right; padding: 3px 4px 3px 0; line-height: 1.2; }
+  .tl-row-label span.tl-rl-hdr { padding: 5px 4px 3px 0; font-size: 10px; }
+  .tl-legend { display: flex; gap: 16px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .tl-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
+  .tl-legend-swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .tl-summary { margin-top: 10px; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
   .heatmap-gradient-bar { width: 100px; height: 14px; border-radius: 4px; background: linear-gradient(to right, #ffffff, #fee0d2, #fc9272, #de2d26); border: 1px solid var(--border); }
-  .heatmap-row-label { font-size: 10px; font-weight: 600; color: var(--text-secondary); text-align: left; width: 70px; white-space: nowrap; }
   .heatmap-detail-row { display: flex; gap: 20px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
   .heatmap-detail-stat { font-size: 12px; color: var(--text-secondary); }
   .heatmap-detail-stat strong { color: var(--text); }
@@ -168,8 +178,8 @@
   .tf-rec-none { padding: 20px; text-align: center; color: var(--success); font-weight: 600; font-size: 14px; }
 
   .fc-metrics-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .fc-metrics-table th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); border-bottom: 2px solid var(--border); }
-  .fc-metrics-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .fc-metrics-table th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); border-bottom: 2px solid var(--border); white-space: nowrap; }
+  .fc-metrics-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   .fc-metrics-table tr:last-child td { border-bottom: none; }
   .fc-metrics-table .metric-name { font-weight: 600; color: var(--text); }
   .fc-delta-positive { color: var(--danger); font-weight: 600; }
@@ -347,6 +357,55 @@
   .wf-toggle { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   .wf-toggle input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
   .wf-toggle label { font-size: 13px; cursor: pointer; color: var(--text-secondary); }
+
+  .impact-badge {
+    font-size: 11px; font-weight: 500; padding: 2px 10px; border-radius: 12px;
+    margin-left: auto;
+  }
+  .badge-martin { background: #d4edda; color: #155724; }
+  .badge-local { background: #fff3cd; color: #856404; }
+  .impact-severity-banner {
+    padding: 8px 14px; border-radius: 8px; font-weight: 600;
+    font-size: 14px; margin-bottom: 14px; text-align: center;
+  }
+  .impact-total-row td { border-top: 2px solid var(--border); padding-top: 8px; }
+  .impact-params-note { margin-top: 10px; color: var(--text-secondary); }
+
+  #decisionCard { border-left: 5px solid var(--border); }
+  #decisionCard.dec-activate { border-left-color: #dc3545; }
+  #decisionCard.dec-consider { border-left-color: #fd7e14; }
+  #decisionCard.dec-no-action { border-left-color: #28a745; }
+  .dec-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .dec-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+  .dec-verdict { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .dec-reason { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; }
+  .dec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .dec-metric { background: var(--bg); border-radius: 8px; padding: 10px 14px; }
+  .dec-metric-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+  .dec-metric-value { font-size: 16px; font-weight: 600; }
+  .dec-ly { background: var(--bg); border-radius: 8px; padding: 12px 14px; }
+  .dec-ly-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .dec-ly-row { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
+  .dec-hours { margin-top: 12px; padding: 10px 14px; background: #fff3cd; border-radius: 8px; }
+  .dec-hours-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .dec-threshold-config { margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+  .dec-threshold-config input { width: 70px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; }
+  .dec-metric-source { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+  .card-collapsible .card-title { cursor: pointer; user-select: none; }
+  .card-collapsible .card-title::after { content: '\u25BC'; font-size: 10px; margin-left: auto; transition: transform 0.2s; }
+  .card-collapsible.collapsed .card-title::after { transform: rotate(-90deg); }
+  .card-collapsible.collapsed .card-body { display: none; }
+
+  .ly-comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .ly-stat { background: var(--bg); border-radius: 8px; padding: 10px 14px; }
+  .ly-stat-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+  .ly-stat-value { font-size: 16px; font-weight: 600; }
+  .ly-stat-value.ly-activated { color: var(--danger); }
+  .ly-stat-detail { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .ly-dates { font-size: 12px; color: var(--text-secondary); }
+  .ly-activation-note { margin-top: 8px; font-size: 12px; color: var(--warning); padding: 8px 12px; background: #fff3cd; border-radius: 6px; }
+
+  .heatmap-uh-bar { padding: 8px 12px; margin-bottom: 10px; background: var(--bg); border-radius: 8px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -547,72 +606,26 @@
 
   <div id="fcResultsContainer" class="hidden">
 
-    <div class="card">
-      <div class="card-title">Last Year Event Impact</div>
-      <p class="card-subtitle" id="lyImpactSubtitle"></p>
-      <table class="fc-metrics-table">
-        <thead><tr>
-          <th>Metric</th>
-          <th>Pre-Event Baseline</th>
-          <th>During Event</th>
-          <th>Change</th>
-        </tr></thead>
-        <tbody id="lyImpactBody"></tbody>
-      </table>
+    <div class="card" id="decisionCard">
+      <div id="decisionContent"></div>
     </div>
 
-    <div class="card">
-      <div class="card-title">Year-over-Year City Trend <span class="badge">same period</span></div>
-      <p class="card-subtitle" id="yoySubtitle"></p>
-      <table class="fc-metrics-table">
-        <thead><tr>
-          <th>Metric</th>
-          <th id="yoyCol2025">2025</th>
-          <th id="yoyCol2026">2026</th>
-          <th>YoY Change</th>
-        </tr></thead>
-        <tbody id="yoyBody"></tbody>
-      </table>
-
-      <div class="fc-section-divider">
-        <div class="card-title">Seasonal Projection <span class="badge">at event time</span></div>
-        <p class="card-subtitle" id="projSubtitle"></p>
-        <table class="fc-metrics-table">
-          <thead><tr>
-            <th>Metric</th>
-            <th>Current</th>
-            <th>Projected at Event</th>
-            <th>LY Event (actual)</th>
-          </tr></thead>
-          <tbody id="projBody"></tbody>
-        </table>
-      </div>
+    <div class="card" id="lyComparisonCard">
+      <div class="card-title">Last Year Reality Check</div>
+      <div id="lyComparisonContent"></div>
     </div>
 
     <div class="card" id="fcHeatmapCard">
-      <div class="card-title">Hourly Demand Profile</div>
-      <p class="card-subtitle">Forecasted hourly demand for the upcoming event. White = calm, red = high predicted UH%. Based on the city's volume profile and predicted overall UH%.</p>
+      <div class="card-title">Hourly UH% Forecast</div>
+      <p class="card-subtitle">Predicted undersupply per hour. Bar height = UH%, color = activation boost tier. Hover for full detail.</p>
       <div id="fcHeatmapContainer"></div>
-      <div id="fcHeatmapLegend"></div>
     </div>
 
-    <div class="card" id="fcTimeframeCard">
-      <div class="card-title">Detected Activation Timeframes</div>
-      <p class="card-subtitle">Auto-detected from hourly analysis. Hours flagged by predicted UH% above 7% or LY activation spend. Costs calculated for flagged hours only.</p>
-      <div id="fcTimeframeRecs"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Cost Forecast</div>
-      <div class="fc-summary-grid" id="fcCostSummary"></div>
-      <div id="fcRangeBar"></div>
-      <div id="fcFactors"></div>
-      <div id="fcBreakdown"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Key Drivers</div>
-      <ul class="fc-drivers" id="fcDrivers"></ul>
+    <div class="card card-collapsible collapsed" id="detailCard">
+      <div class="card-title" onclick="this.parentElement.classList.toggle('collapsed')">Methodology Detail <span class="badge">expand</span></div>
+      <div class="card-body">
+        <div id="detailContent"></div>
+      </div>
     </div>
 
   </div>
@@ -621,8 +634,8 @@
     <div class="card">
       <div class="fc-summary-grid" id="v2Summary"></div>
     </div>
-    <div class="card" style="overflow-x:auto;">
-      <table class="fc-metrics-table" style="min-width:1000px;">
+    <div class="card" style="padding:12px;">
+      <table class="fc-metrics-table" style="width:100%;table-layout:auto;font-size:12px;">
         <thead><tr id="v2TableHead"></tr></thead>
         <tbody id="v2TableBody"></tbody>
       </table>
@@ -648,6 +661,10 @@
         <div class="modal-field">
           <label>End Date</label>
           <input type="date" id="evEnd">
+        </div>
+        <div class="modal-field">
+          <label>LY Event Date</label>
+          <input type="date" id="evLYDate" title="When this event occurred last year (for variable-date events like marathons/festivals)">
         </div>
         <div class="modal-field">
           <label>Country</label>
@@ -910,6 +927,7 @@ function parseSheetRow(row) {
     name: String(row['Event Name'] || '').trim(),
     start: normalizeDate(row['Start Date'] || ''),
     end: normalizeDate(row['End Date'] || ''),
+    lyDate: normalizeDate(row['LY Event Date'] || ''),
     country: String(row['Country'] || '').trim(),
     city: String(row['City'] || '').trim(),
     severity: String(row['Severity/Tier'] || row['Severity'] || '').trim(),
@@ -1049,7 +1067,7 @@ function onCountryChange() {
 
 function onCityChange() {}
 
-function onFcEventChange() {
+async function onFcEventChange() {
   const sel = document.getElementById('fcEventSelect');
   const val = sel.value;
   if (val === '__custom') {
@@ -1080,8 +1098,42 @@ function onFcEventChange() {
     if (evYear >= currentYear) {
       document.getElementById('fcThisYearStart').value = ev.start;
       document.getElementById('fcThisYearEnd').value = endDate;
-      document.getElementById('fcLastYearStart').value = shiftDate(ev.start, -1);
-      document.getElementById('fcLastYearEnd').value = shiftDate(endDate, -1);
+
+      let lyStart = null;
+      let lyEnd = null;
+      const eventDuration = Math.round((parseDate(endDate) - parseDate(ev.start)) / 86400000);
+
+      if (ev.lyDate) {
+        lyStart = ev.lyDate;
+        const lyStartDate = parseDate(lyStart);
+        const lyEndDate = new Date(lyStartDate);
+        lyEndDate.setDate(lyEndDate.getDate() + eventDuration);
+        lyEnd = formatDate(lyEndDate);
+      } else if (firstCC && ev.name) {
+        try {
+          const resp = await fetch(`/api/martin?country=${encodeURIComponent(firstCC)}&event=${encodeURIComponent(ev.name)}`);
+          const data = await resp.json();
+          if (data.rows && data.rows.length > 0) {
+            const prevYearRows = data.rows.filter(r => Math.round(r.event_year) === evYear - 1 && Math.round(r.event_offset) === 0);
+            if (prevYearRows.length > 0) {
+              lyStart = (prevYearRows[0].anchor_event_date || '').slice(0, 10);
+              const lyStartDate = parseDate(lyStart);
+              const lyEndDate = new Date(lyStartDate);
+              lyEndDate.setDate(lyEndDate.getDate() + eventDuration);
+              lyEnd = formatDate(lyEndDate);
+            }
+          }
+        } catch (e) {
+          console.warn('Martin LY date lookup failed:', e);
+        }
+      }
+
+      if (!lyStart) {
+        lyStart = shiftDate(ev.start, -1);
+        lyEnd = shiftDate(endDate, -1);
+      }
+      document.getElementById('fcLastYearStart').value = lyStart;
+      document.getElementById('fcLastYearEnd').value = lyEnd;
     } else {
       document.getElementById('fcLastYearStart').value = ev.start;
       document.getElementById('fcLastYearEnd').value = endDate;
@@ -1139,18 +1191,161 @@ function getWfState(ev) {
   return wfState[key];
 }
 
-function openWorkflow(idx) {
+const WINDOW_WEEKS = 8;
+const TREND_SHRINKAGE = 0.5;
+const MIN_COMPARISON_POINTS = 5;
+const OPERATING_HOURS_START = 8;
+const OPERATING_HOURS_END = 24;
+
+// Local currency to EUR conversion rates (activation_cost in Snowflake is in local currency)
+const LOCAL_CURRENCY_RATES = {
+  DNK: 7.45,   // DKK
+  SWE: 11.5,   // SEK
+  NOR: 11.5,   // NOK
+  FIN: 1,      // EUR
+  DEU: 1,      // EUR
+  AUT: 1,      // EUR
+  NLD: 1,      // EUR
+  GRC: 1,      // EUR
+  CZE: 25.3,   // CZK
+  POL: 4.3,    // PLN
+  HUN: 400,    // HUF
+  ISR: 4.0,    // ILS
+  JPN: 160,    // JPY
+  GEO: 3.0,    // GEL
+  AZE: 1.85,   // AZN
+  KAZ: 500,    // KZT
+  HRV: 1,      // EUR (Croatia joined 2023)
+  LTU: 1,      // EUR
+  LVA: 1,      // EUR
+  EST: 1,      // EUR
+  SVK: 1,      // EUR
+  SVN: 1,      // EUR
+  CYP: 1,      // EUR
+  MLT: 1,      // EUR
+};
+const ALPHA3_TO_ALPHA2 = {
+  DNK: 'DK', SWE: 'SE', NOR: 'NO', FIN: 'FI', DEU: 'DE', AUT: 'AT',
+  NLD: 'NL', GRC: 'GR', CZE: 'CZ', POL: 'PL', HUN: 'HU', ISR: 'IL',
+  JPN: 'JP', GEO: 'GE', AZE: 'AZ', KAZ: 'KZ', HRV: 'HR', LTU: 'LT',
+  LVA: 'LV', EST: 'EE', SVK: 'SK', SVN: 'SI', CYP: 'CY', MLT: 'MT',
+};
+function getCurrencyRate(countryCode) {
+  return LOCAL_CURRENCY_RATES[countryCode] || 1;
+}
+function getMartinCountryKey(countryCode, params) {
+  if (params && params[countryCode]) return countryCode;
+  const alpha2 = ALPHA3_TO_ALPHA2[countryCode];
+  if (alpha2 && params && params[alpha2]) return alpha2;
+  return alpha2 || countryCode;
+}
+
+async function openWorkflow(idx) {
   const ev = fcEvents[idx];
   if (!ev) return;
   wfCurrentEvent = ev;
   wfCurrentEvent._idx = idx;
   switchView('workflowView');
   renderWorkflow();
+
+  const st = getWfState(ev);
+  if (!st.severityByCountry) {
+    const countries = (ev.country || '').split(',').map(c => c.trim()).filter(Boolean);
+    if (countries.length > 0 && ev.start) {
+      const tyStart = ev.start;
+      const tyEnd = ev.end || ev.start;
+      const evYear = parseInt(tyStart.split('-')[0]);
+      const currentYear = new Date().getFullYear();
+
+      let lyStart, lyEnd;
+      if (evYear >= currentYear) {
+        if (ev.lyDate) {
+          lyStart = ev.lyDate;
+          const dur = Math.round((parseDate(tyEnd) - parseDate(tyStart)) / 86400000);
+          const lyEndDate = new Date(parseDate(lyStart));
+          lyEndDate.setDate(lyEndDate.getDate() + dur);
+          lyEnd = formatDate(lyEndDate);
+        } else {
+          lyStart = shiftDate(tyStart, -1);
+          lyEnd = shiftDate(tyEnd, -1);
+        }
+      } else {
+        lyStart = tyStart;
+        lyEnd = tyEnd;
+      }
+
+      if (lyStart && lyEnd) {
+        const byCountry = {};
+        const comparisonDates = buildComparisonDates(lyStart, WINDOW_WEEKS);
+        const martinParams = await loadMartinParams();
+
+        const lookups = countries.map(async cc => {
+          try {
+            const martinKey = getMartinCountryKey(cc, martinParams);
+            const cpih = martinParams[martinKey] ? martinParams[martinKey].cpih : 0;
+            const fxRate = getCurrencyRate(cc);
+            const panelSQL = buildHourlyPanelSQL(cc, '', comparisonDates);
+            const tyBaselineSQL = buildTYBaselineSQL(cc, '', evYear >= currentYear ? tyStart : shiftDate(tyStart, 1), 3);
+
+            const [panelResult, tyBaselineResult] = await Promise.all([
+              fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: panelSQL }) }).then(r => r.json()),
+              fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: tyBaselineSQL }) }).then(r => r.json()),
+            ]);
+
+            const panelRows = panelResult.rows || [];
+            const tyBaselineRows = tyBaselineResult.rows || [];
+            if (panelRows.length === 0 && tyBaselineRows.length === 0) return;
+
+            const { hourly: lyResiduals } = fitHourlyBaseline(panelRows, comparisonDates, cpih, fxRate);
+            const tyBaseline = computeTYBaseline(tyBaselineRows);
+            const hourlyForecast = forecastHourly(tyBaseline, lyResiduals);
+
+            const opHoursFc = hourlyForecast.filter(h => h.hr >= OPERATING_HOURS_START && h.hr < OPERATING_HOURS_END);
+            const peakUH = opHoursFc.length > 0 ? Math.max(...opHoursFc.map(h => h.predictedUH)) : 0;
+            const peakResidual = Math.max(...lyResiduals.map(h => h.residualUH));
+            const flaggedHours = opHoursFc.filter(h => h.predictedUH > 0.07).length;
+
+            let action = 'OK';
+            if (peakUH >= 0.14) action = 'Activate';
+            else if (peakUH >= 0.07) action = 'Monitor';
+
+            byCountry[cc] = {
+              severity: residualToRating(peakResidual),
+              peakResidual, peakUH, flaggedHours, action,
+              source: 'hourly_counterfactual',
+            };
+          } catch (e) {
+            console.warn(`[Workflow] ${cc} severity check failed:`, e.message);
+          }
+        });
+        await Promise.all(lookups);
+
+        if (Object.keys(byCountry).length > 0) {
+          st.severityByCountry = byCountry;
+          const allPeaks = Object.values(byCountry).map(v => v.peakResidual);
+          const overallPeak = Math.max(...allPeaks);
+          st.severityAuto = residualToRating(overallPeak);
+          st.forecastSummary = st.forecastSummary || {};
+          st.forecastSummary.impactSeverity = st.severityAuto;
+          st.forecastSummary.peakResidual = overallPeak;
+          st.forecastSummary.impactSource = 'hourly_counterfactual';
+          renderWorkflow();
+        }
+      }
+    }
+  }
 }
 
 function calcAutoSeverity(ev) {
   const st = getWfState(ev);
   if (st.forecastSummary) {
+    if (st.forecastSummary.impactSeverity) {
+      return st.forecastSummary.impactSeverity;
+    }
+    const peakResidual = st.forecastSummary.peakResidual || 0;
+    if (peakResidual > 0) {
+      return residualToRating(peakResidual);
+    }
     const uh = st.forecastSummary.predictedUH || 0;
     const cost = st.forecastSummary.predictedCost || 0;
     if (uh > 0.22 || cost > 5000) return 'Severe';
@@ -1222,19 +1417,59 @@ function renderOpsLane(ev, st) {
     <div class="wf-step-body">`;
 
   if (currentStep === 0) {
-    html += `<p>Run the forecast to auto-calculate severity, or assign manually.</p>
-      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    if (st.severityByCountry && Object.keys(st.severityByCountry).length > 0) {
+      const actionCountries = Object.entries(st.severityByCountry).filter(([,v]) => v.action === 'Activate');
+      const monitorCountries = Object.entries(st.severityByCountry).filter(([,v]) => v.action === 'Monitor');
+      const okCountries = Object.entries(st.severityByCountry).filter(([,v]) => v.action === 'OK');
+
+      html += `<p style="margin-bottom:8px;">Auto-assessed from hourly counterfactual model (country-level):</p>`;
+      html += `<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">`;
+      for (const [cc, info] of Object.entries(st.severityByCountry)) {
+        const actionColor = info.action === 'Activate' ? '#dc3545' : info.action === 'Monitor' ? '#fd7e14' : '#28a745';
+        const actionBg = info.action === 'Activate' ? '#fdf0ef' : info.action === 'Monitor' ? '#fff8e6' : '#d4edda';
+        html += `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border-radius:6px;">
+          <strong style="width:36px;">${cc}</strong>
+          <span style="background:${actionBg};color:${actionColor};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${info.action}</span>
+          <span style="font-size:12px;color:var(--text-secondary);">Peak UH: ${(info.peakUH*100).toFixed(1)}% | ${info.flaggedHours}h flagged | Residual: +${(info.peakResidual*100).toFixed(1)}%</span>
+        </div>`;
+      }
+      html += `</div>`;
+
+      if (actionCountries.length > 0) {
+        html += `<p style="font-size:12px;color:var(--danger);margin-bottom:4px;"><strong>${actionCountries.length} ${actionCountries.length === 1 ? 'country needs' : 'countries need'} activation:</strong> ${actionCountries.map(([cc]) => cc).join(', ')}</p>`;
+      }
+      if (monitorCountries.length > 0) {
+        html += `<p style="font-size:12px;color:var(--warning);margin-bottom:4px;"><strong>${monitorCountries.length} to monitor:</strong> ${monitorCountries.map(([cc]) => cc).join(', ')}</p>`;
+      }
+      if (okCountries.length > 0) {
+        html += `<p style="font-size:12px;color:#28a745;margin-bottom:4px;"><strong>${okCountries.length} OK:</strong> ${okCountries.map(([cc]) => cc).join(', ')}</p>`;
+      }
+    } else {
+      html += `<p>Loading impact data... or assign manually.</p>`;
+    }
+    html += `<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:12px;color:var(--text-secondary);">Overall:</label>
         <select id="wfSevSelect" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;">
           <option value="">-- Select --</option>
           <option value="Severe" ${sev==='Severe'?'selected':''}>Severe</option>
           <option value="High" ${sev==='High'?'selected':''}>High</option>
           <option value="Medium" ${sev==='Medium'?'selected':''}>Medium</option>
           <option value="Low" ${sev==='Low'?'selected':''}>Low</option>
+          <option value="None" ${sev==='None'?'selected':''}>None</option>
         </select>
         <button class="wf-btn primary" onclick="wfCompleteSeverity()">Confirm Severity</button>
       </div>`;
   } else {
-    html += `<span class="wf-sev-display wf-sev-${sev}">${sev}</span>`;
+    if (st.severityByCountry && Object.keys(st.severityByCountry).length > 1) {
+      html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">`;
+      for (const [cc, info] of Object.entries(st.severityByCountry)) {
+        const actionColor = info.action === 'Activate' ? '#dc3545' : info.action === 'Monitor' ? '#fd7e14' : '#28a745';
+        const actionBg = info.action === 'Activate' ? '#fdf0ef' : info.action === 'Monitor' ? '#fff8e6' : '#d4edda';
+        html += `<span style="background:${actionBg};color:${actionColor};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${cc}: ${info.action}</span>`;
+      }
+      html += `</div>`;
+    }
+    html += `<span class="wf-sev-display wf-sev-${sev}">Overall: ${sev}</span>`;
   }
   html += '</div></div>';
 
@@ -1434,10 +1669,13 @@ function wfCaptureForecastSummary() {
   const st = getWfState(wfCurrentEvent);
   st.forecastRun = true;
   st.forecastSummary = {
-    predictedOrders: r.predictedDailyOrders || 0,
-    predictedUH: r.predictedUH || 0,
+    predictedUH: r.peakResidualUH ? r.tyBaselineUH + r.peakResidualUH : 0,
     predictedCost: r.predictedTotal || 0,
-    timeframes: r.activatedBlocks ? r.activatedBlocks.map(b => b.label).join(', ') : 'None',
+    timeframes: r.peakHours ? r.peakHours.map(b => `${String(b.from).padStart(2,'0')}-${String(b.to).padStart(2,'0')}`).join(', ') : 'None',
+    impactSeverity: r.peakResidualUH ? residualToRating(r.peakResidualUH) : null,
+    peakResidual: r.peakResidualUH || 0,
+    impactSource: 'hourly_counterfactual',
+    impactTotalSpend: r.predictedTotal || 0,
   };
   const autoSev = calcAutoSeverity(wfCurrentEvent);
   if (!st.severityAuto) st.severityAuto = autoSev;
@@ -1712,6 +1950,7 @@ function openEventModal(idx) {
     document.getElementById('evName').value = ev.name || '';
     document.getElementById('evStart').value = ev.start || '';
     document.getElementById('evEnd').value = ev.end || '';
+    document.getElementById('evLYDate').value = ev.lyDate || '';
     document.getElementById('evCountry').value = ev.country || '';
     document.getElementById('evCity').value = ev.city || '';
     document.getElementById('evSeverity').value = ev.severity || '';
@@ -1725,7 +1964,7 @@ function openEventModal(idx) {
     deleteBtn.classList.remove('hidden');
   } else {
     titleEl.textContent = 'Add Event';
-    ['evName','evStart','evEnd','evCountry','evCity','evSeverity','evType','evSubCategory','evActivation','evComms','evLogistic'].forEach(id => {
+    ['evName','evStart','evEnd','evLYDate','evCountry','evCity','evSeverity','evType','evSubCategory','evActivation','evComms','evLogistic'].forEach(id => {
       document.getElementById(id).value = '';
     });
     document.getElementById('evAlignTime').value = 5;
@@ -1751,6 +1990,7 @@ function buildEventDataFromForm() {
     'Event Name': document.getElementById('evName').value,
     'Start Date': document.getElementById('evStart').value,
     'End Date': document.getElementById('evEnd').value,
+    'LY Event Date': document.getElementById('evLYDate').value,
     'Country': document.getElementById('evCountry').value,
     'City': document.getElementById('evCity').value,
     'Severity/Tier': document.getElementById('evSeverity').value,
@@ -1829,7 +2069,388 @@ async function deleteEvent() {
   }
 }
 
+// ==================== Event Impact Analysis ====================
+
+let martinParamsCache = null;
+
+async function loadMartinParams() {
+  if (martinParamsCache) return martinParamsCache;
+  try {
+    const resp = await fetch('/api/martin/params');
+    const data = await resp.json();
+    martinParamsCache = data.params || {};
+    return martinParamsCache;
+  } catch (e) {
+    console.warn('Failed to load Martin params:', e);
+    return {};
+  }
+}
+
+async function fetchMartinData(countryCode, eventName) {
+  try {
+    const resp = await fetch(`/api/martin?country=${encodeURIComponent(countryCode)}&event=${encodeURIComponent(eventName)}`);
+    const data = await resp.json();
+    if (data.rows && data.rows.length > 0) {
+      const maxYear = Math.max(...data.rows.map(r => r.event_year || 0));
+      const rows = data.rows.filter(r => r.event_year === maxYear);
+      const offsets = {};
+      for (const r of rows) {
+        const off = Math.round(r.event_offset);
+        if (off === -1 || off === 0 || off === 1) {
+          if (!offsets[off] || (r.event_year || 0) > (offsets[off].event_year || 0)) {
+            offsets[off] = r;
+          }
+        }
+      }
+      const residuals = [];
+      for (const off of [-1, 0, 1]) {
+        const r = offsets[off];
+        if (r) {
+          residuals.push({
+            offset: off,
+            eventDate: r.event_date,
+            dow: r.day_of_week,
+            residualUH: r.residual_uh_pct_cleaned || 0,
+            rating: r.event_rating || 'None',
+            stability: r.stability || '',
+            cpih: r.cpih,
+            ae: r.ae,
+            utilTarget: r.util_target,
+            orderForecast: r.order_forecast || 0,
+            incrementalSpend: r.incremental_spend || 0,
+          });
+        }
+      }
+      return { source: 'martin', residuals };
+    }
+  } catch (e) {
+    console.warn('Martin data lookup failed:', e);
+  }
+  return null;
+}
+
+function buildCounterfactualSQL(countryCode, historicalDates) {
+  return historicalDates.map(({ year, eventDate }) => ({
+    year,
+    eventDate,
+    sql: `SELECT TO_DATE(timestamp) AS dt,
+  DAYOFWEEKISO(TO_DATE(timestamp)) AS dow,
+  SUM(undersupply_hours) / NULLIF(SUM(ideal_supply_hours), 0) AS uh_pct,
+  SUM(correctly_tracked_delivery_orders) AS orders
+FROM presentation.city_metrics_business_line
+WHERE currency = 'EUR' AND period = 'day'
+  AND country_code_alpha3 = '${countryCode}'
+  AND timestamp >= DATEADD('day', -21, TO_TIMESTAMP('${eventDate}'))
+  AND timestamp < DATEADD('day', 22, TO_TIMESTAMP('${eventDate}'))
+GROUP BY TO_DATE(timestamp), DAYOFWEEKISO(TO_DATE(timestamp))
+ORDER BY dt`
+  }));
+}
+
+async function resolveHistoricalDates(countryCode, eventName, eventDateStr, yearsBack, manualLYDate) {
+  const baseDate = parseDate(eventDateStr);
+  const baseYear = baseDate.getFullYear();
+
+  if (manualLYDate) {
+    const lyDate = parseDate(manualLYDate);
+    const lyYear = lyDate.getFullYear();
+    const dates = [{ year: lyYear, eventDate: manualLYDate }];
+    for (let y = 1; y < yearsBack; y++) {
+      const older = new Date(lyDate);
+      older.setFullYear(lyYear - y);
+      dates.push({ year: lyYear - y, eventDate: formatDate(older) });
+    }
+    return dates;
+  }
+
+  if (eventName) {
+    try {
+      const resp = await fetch(`/api/martin?country=${encodeURIComponent(countryCode)}&event=${encodeURIComponent(eventName)}`);
+      const data = await resp.json();
+      if (data.rows && data.rows.length > 0) {
+        const datesByYear = {};
+        for (const r of data.rows) {
+          const yr = Math.round(r.event_year || 0);
+          if (yr >= baseYear) continue;
+          const anchor = r.anchor_event_date;
+          if (anchor && !datesByYear[yr]) {
+            datesByYear[yr] = anchor.slice(0, 10);
+          }
+        }
+        const years = Object.keys(datesByYear).map(Number).sort((a, b) => b - a).slice(0, yearsBack);
+        if (years.length > 0) {
+          return years.map(yr => ({ year: yr, eventDate: datesByYear[yr] }));
+        }
+      }
+    } catch (e) {
+      console.warn('Historical date lookup from Martin failed, using year-shift:', e);
+    }
+  }
+
+  const dates = [];
+  for (let y = 1; y <= yearsBack; y++) {
+    const pastDate = new Date(baseDate);
+    pastDate.setFullYear(baseYear - y);
+    dates.push({ year: baseYear - y, eventDate: formatDate(pastDate) });
+  }
+  return dates;
+}
+
+function calculateResidual(windowRows, eventDateStr) {
+  const eventDate = parseDate(eventDateStr);
+  const dayBefore = new Date(eventDate); dayBefore.setDate(dayBefore.getDate() - 1);
+  const dayAfter = new Date(eventDate); dayAfter.setDate(dayAfter.getDate() + 1);
+  const eventDates = new Set([formatDate(dayBefore), eventDateStr, formatDate(dayAfter)]);
+
+  const byDate = {};
+  for (const r of windowRows) {
+    const dt = typeof r[0] === 'string' ? r[0].slice(0, 10) : r[0];
+    byDate[dt] = { dow: r[1], uh: r[2] || 0, orders: r[3] || 0 };
+  }
+
+  const results = [];
+  const offsets = [
+    { offset: -1, date: formatDate(dayBefore) },
+    { offset: 0, date: eventDateStr },
+    { offset: 1, date: formatDate(dayAfter) },
+  ];
+
+  for (const { offset, date } of offsets) {
+    const eventDay = byDate[date];
+    if (!eventDay) {
+      results.push({ offset, residualUH: 0, baseline: 0, actual: 0, date });
+      continue;
+    }
+    const targetDow = eventDay.dow;
+    const sameDowDays = [];
+    for (const [dt, d] of Object.entries(byDate)) {
+      if (d.dow === targetDow && !eventDates.has(dt)) {
+        sameDowDays.push(d.uh);
+      }
+    }
+    sameDowDays.sort((a, b) => a - b);
+    const baseline = sameDowDays.length > 0
+      ? sameDowDays[Math.floor(sameDowDays.length / 2)]
+      : 0;
+    const residual = Math.max(eventDay.uh - baseline, 0);
+    results.push({ offset, residualUH: residual, baseline, actual: eventDay.uh, date });
+  }
+  return results;
+}
+
+async function runCounterfactualAnalysis(countryCode, eventDateStr, eventName, manualLYDate) {
+  const historicalDates = await resolveHistoricalDates(countryCode, eventName, eventDateStr, 3, manualLYDate);
+  const yearQueries = buildCounterfactualSQL(countryCode, historicalDates);
+  const yearResults = [];
+
+  for (const yq of yearQueries) {
+    try {
+      const resp = await fetch('/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sql: yq.sql })
+      });
+      const data = await resp.json();
+      if (data.rows && data.rows.length > 0) {
+        const residuals = calculateResidual(data.rows, yq.eventDate);
+        yearResults.push({ year: yq.year, residuals });
+      }
+    } catch (e) {
+      console.warn(`Counterfactual query failed for ${yq.year}:`, e);
+    }
+  }
+
+  if (yearResults.length === 0) return null;
+
+  const merged = [];
+  for (const offset of [-1, 0, 1]) {
+    const vals = yearResults
+      .map(yr => yr.residuals.find(r => r.offset === offset))
+      .filter(Boolean)
+      .map(r => r.residualUH);
+    vals.sort((a, b) => a - b);
+    const median = vals.length > 0 ? vals[Math.floor(vals.length / 2)] : 0;
+    let stability = 'caution';
+    if (vals.length >= 3) {
+      const allPositive = vals.every(v => v > 0.01);
+      const allZero = vals.every(v => v < 0.01);
+      stability = (allPositive || allZero) ? 'stronger signal' : 'mixed';
+    } else if (vals.length === 2) {
+      stability = 'mixed';
+    }
+    merged.push({
+      offset,
+      residualUH: median,
+      rating: residualToRating(median),
+      stability,
+      yearsUsed: vals.length,
+    });
+  }
+
+  return { source: 'local', residuals: merged };
+}
+
+function residualToRating(residual) {
+  if (residual > 0.15) return 'Severe';
+  if (residual > 0.08) return 'High';
+  if (residual > 0.03) return 'Medium';
+  if (residual > 0) return 'Low';
+  return 'None';
+}
+
+function calculateIncrementalSpend(residualUH, orderForecast, ae, utilTarget, cpih) {
+  if (!ae || !utilTarget || !cpih || ae === '-' || utilTarget === '-') return 0;
+  const activeHours = orderForecast / ae;
+  const onlineHours = activeHours / utilTarget;
+  const incrementalHours = onlineHours * residualUH;
+  return incrementalHours * cpih;
+}
+
 // ==================== SQL Builders ====================
+
+function buildComparisonDates(eventDateStr, windowWeeks = 8) {
+  const eventDate = parseDate(eventDateStr);
+  const dow = eventDate.getDay();
+  const dates = [];
+  for (let w = -windowWeeks; w <= windowWeeks; w++) {
+    const d = new Date(eventDate);
+    d.setDate(d.getDate() + w * 7);
+    dates.push({ iso: formatDate(d), weekOffset: w, isEvent: w === 0 });
+  }
+  return dates;
+}
+
+function buildHourlyPanelSQL(countryCode, cityName, comparisonDates, fleetNameOverride) {
+  const fleetName = fleetNameOverride || (cityName ? cityName.toLowerCase().replace(/[\s\-]+/g, '_').replace(/[^\w]/g, '') : '');
+  const geoFilter = fleetName ? `sh.fleet_name = '${fleetName}'` : `sh.country = '${countryCode}'`;
+  const earliest = comparisonDates[0].iso;
+  const latest = comparisonDates[comparisonDates.length - 1].iso;
+  const eventDate = comparisonDates.find(d => d.isEvent);
+  const isoDow = parseDate(eventDate.iso).getDay();
+  const sfDow = isoDow === 0 ? 7 : isoDow;
+
+  const fmGeoFilter = fleetName ? `fm.fleet_name = '${fleetName}'` : `fm.fleet_name IN (SELECT DISTINCT fleet_name FROM courier.fleet_supply_hours WHERE country = '${countryCode}')`;
+
+  return `SELECT
+  s.dt, s.hr,
+  s.undersupply_hours, s.ideal_supply_hours,
+  COALESCE(m.hqd_count, 0) AS hqd_count,
+  COALESCE(m.hqdr_orders, 0) AS hqdr_orders,
+  COALESCE(m.adt_sum, 0) AS adt_sum,
+  COALESCE(m.adt_tasks, 0) AS adt_tasks,
+  s.orders,
+  COALESCE(m.act_cost, 0) AS act_cost,
+  COALESCE(m.bonus_cost, 0) AS bonus_cost
+FROM (
+  SELECT
+    TO_CHAR(TO_DATE(sh.report_time_local), 'YYYY-MM-DD') AS dt,
+    HOUR(sh.report_time_local) AS hr,
+    SUM(GREATEST(0, sh.ideal_hours - sh.supply_hours)) AS undersupply_hours,
+    SUM(sh.ideal_hours) AS ideal_supply_hours,
+    SUM(sh.number_deliveries) AS orders
+  FROM courier.fleet_supply_hours sh
+  WHERE ${geoFilter}
+    AND sh.report_time_local >= TO_TIMESTAMP('${earliest}')
+    AND sh.report_time_local < DATEADD('day', 1, TO_TIMESTAMP('${latest}'))
+    AND DAYOFWEEKISO(TO_DATE(sh.report_time_local)) = ${sfDow}
+  GROUP BY TO_CHAR(TO_DATE(sh.report_time_local), 'YYYY-MM-DD'), HOUR(sh.report_time_local)
+) s
+LEFT JOIN (
+  SELECT
+    TO_CHAR(TO_DATE(fm.report_timestamp), 'YYYY-MM-DD') AS dt,
+    HOUR(fm.report_timestamp) AS hr,
+    SUM(fm.count_high_quality_experience_tasks) AS hqd_count,
+    SUM(fm.count_deliveries_completed) AS hqdr_orders,
+    SUM(fm.delivery_time_mins_num) AS adt_sum,
+    SUM(fm.delivery_time_mins_denom) AS adt_tasks,
+    SUM(fm.activation_cost) AS act_cost,
+    SUM(fm.bonus_cost) AS bonus_cost
+  FROM courier.fleet_metrics fm
+  WHERE ${fmGeoFilter}
+    AND fm.period = 'hour'
+    AND fm.report_timestamp >= TO_TIMESTAMP('${earliest}')
+    AND fm.report_timestamp < DATEADD('day', 1, TO_TIMESTAMP('${latest}'))
+    AND DAYOFWEEKISO(TO_DATE(fm.report_timestamp)) = ${sfDow}
+  GROUP BY TO_CHAR(TO_DATE(fm.report_timestamp), 'YYYY-MM-DD'), HOUR(fm.report_timestamp)
+) m ON s.dt = m.dt AND s.hr = m.hr
+ORDER BY s.dt, s.hr`;
+}
+
+function buildTYBaselineSQL(countryCode, cityName, eventDateTY, numWeeks = 3, fleetNameOverride) {
+  const fleetName = fleetNameOverride || (cityName ? cityName.toLowerCase().replace(/[\s\-]+/g, '_').replace(/[^\w]/g, '') : '');
+  const geoFilter = fleetName ? `sh.fleet_name = '${fleetName}'` : `sh.country = '${countryCode}'`;
+  const eventDate = parseDate(eventDateTY);
+  const isoDow = eventDate.getDay();
+  const sfDow = isoDow === 0 ? 7 : isoDow;
+  const earliest = new Date(eventDate);
+  earliest.setDate(earliest.getDate() - numWeeks * 7);
+  const latest = new Date(eventDate);
+  latest.setDate(latest.getDate() - 1);
+
+  const fmGeoFilter = fleetName ? `fm.fleet_name = '${fleetName}'` : `fm.fleet_name IN (SELECT DISTINCT fleet_name FROM courier.fleet_supply_hours WHERE country = '${countryCode}')`;
+
+  return `SELECT
+  s.dt, s.hr,
+  s.undersupply_hours, s.ideal_supply_hours,
+  COALESCE(m.hqd_count, 0) AS hqd_count,
+  COALESCE(m.hqdr_orders, 0) AS hqdr_orders,
+  COALESCE(m.adt_sum, 0) AS adt_sum,
+  COALESCE(m.adt_tasks, 0) AS adt_tasks,
+  s.orders,
+  COALESCE(m.act_cost, 0) AS act_cost,
+  COALESCE(m.bonus_cost, 0) AS bonus_cost
+FROM (
+  SELECT
+    TO_CHAR(TO_DATE(sh.report_time_local), 'YYYY-MM-DD') AS dt,
+    HOUR(sh.report_time_local) AS hr,
+    SUM(GREATEST(0, sh.ideal_hours - sh.supply_hours)) AS undersupply_hours,
+    SUM(sh.ideal_hours) AS ideal_supply_hours,
+    SUM(sh.number_deliveries) AS orders
+  FROM courier.fleet_supply_hours sh
+  WHERE ${geoFilter}
+    AND sh.report_time_local >= TO_TIMESTAMP('${formatDate(earliest)}')
+    AND sh.report_time_local < DATEADD('day', 1, TO_TIMESTAMP('${formatDate(latest)}'))
+    AND DAYOFWEEKISO(TO_DATE(sh.report_time_local)) = ${sfDow}
+  GROUP BY TO_CHAR(TO_DATE(sh.report_time_local), 'YYYY-MM-DD'), HOUR(sh.report_time_local)
+) s
+LEFT JOIN (
+  SELECT
+    TO_CHAR(TO_DATE(fm.report_timestamp), 'YYYY-MM-DD') AS dt,
+    HOUR(fm.report_timestamp) AS hr,
+    SUM(fm.count_high_quality_experience_tasks) AS hqd_count,
+    SUM(fm.count_deliveries_completed) AS hqdr_orders,
+    SUM(fm.delivery_time_mins_num) AS adt_sum,
+    SUM(fm.delivery_time_mins_denom) AS adt_tasks,
+    SUM(fm.activation_cost) AS act_cost,
+    SUM(fm.bonus_cost) AS bonus_cost
+  FROM courier.fleet_metrics fm
+  WHERE ${fmGeoFilter}
+    AND fm.period = 'hour'
+    AND fm.report_timestamp >= TO_TIMESTAMP('${formatDate(earliest)}')
+    AND fm.report_timestamp < DATEADD('day', 1, TO_TIMESTAMP('${formatDate(latest)}'))
+    AND DAYOFWEEKISO(TO_DATE(fm.report_timestamp)) = ${sfDow}
+  GROUP BY TO_CHAR(TO_DATE(fm.report_timestamp), 'YYYY-MM-DD'), HOUR(fm.report_timestamp)
+) m ON s.dt = m.dt AND s.hr = m.hr
+ORDER BY s.dt, s.hr`;
+}
+
+function buildHourlySQL(countryCode, cityName, startDate, endDate) {
+  let geoFilter = '';
+  if (countryCode) geoFilter += `\n  AND country_code_alpha3 = '${countryCode}'`;
+  if (cityName) geoFilter += `\n  AND country = '${cityName}'`;
+
+  return `SELECT
+  HOUR(timestamp) AS hr,
+  SUM(undersupply_hours) / NULLIF(SUM(ideal_supply_hours), 0) AS uh_ratio,
+  COALESCE(SUM(correctly_tracked_delivery_orders), 0) AS orders,
+  COUNT(DISTINCT TO_DATE(timestamp)) AS num_days
+FROM presentation.city_metrics_business_line
+WHERE currency = 'EUR' AND period = 'hour'
+  AND timestamp >= TO_TIMESTAMP('${startDate}')
+  AND timestamp < DATEADD('day', 1, TO_TIMESTAMP('${endDate}'))${geoFilter}
+GROUP BY HOUR(timestamp)
+ORDER BY hr`;
+}
 
 function buildMetricsSQL(countryCode, cityName, startDate, endDate) {
   let geoFilter = '';
@@ -1857,171 +2478,6 @@ SELECT
 FROM city_metrics_business_line
 WHERE timestamp >= TO_TIMESTAMP('${startDate}')
   AND timestamp < DATEADD('day', 1, TO_TIMESTAMP('${endDate}'))${geoFilter}`;
-}
-
-function buildDOWSQL(countryCode, cityName) {
-  let geoFilter = '';
-  if (countryCode) geoFilter += `\n  AND country_code_alpha3 = '${countryCode}'`;
-  if (cityName) geoFilter += `\n  AND country = '${cityName}'`;
-
-  return `SELECT
-  DAYOFWEEKISO(TO_DATE(timestamp)) AS dow,
-  SUM(correctly_tracked_delivery_orders) / COUNT(DISTINCT TO_DATE(timestamp)) AS avg_daily_orders
-FROM presentation.city_metrics_business_line
-WHERE currency = 'EUR' AND period = 'day'
-  AND timestamp >= DATEADD('week', -12, CURRENT_DATE())
-  AND timestamp < CURRENT_DATE()${geoFilter}
-GROUP BY DAYOFWEEKISO(TO_DATE(timestamp))
-ORDER BY dow`;
-}
-
-function buildHourlyEventSQL(countryCode, cityName, startDate, endDate) {
-  let geoFilter = '';
-  if (countryCode) geoFilter += `\n  AND country_code_alpha3 = '${countryCode}'`;
-  if (cityName) geoFilter += `\n  AND country = '${cityName}'`;
-
-  return `SELECT
-  HOUR(timestamp) AS hr,
-  SUM(undersupply_hours) / NULLIF(SUM(ideal_supply_hours), 0) AS uh_ratio,
-  COALESCE(SUM(correctly_tracked_delivery_orders), 0) AS orders,
-  SUM(average_delivery_time) / NULLIF(SUM(delivery_time_considered_tasks), 0) AS adt,
-  SUM(high_quality_delivery_count) / NULLIF(SUM(hqdr_order_count), 0) AS hqdr,
-  COALESCE(SUM(active_couriers), 0) AS active_couriers,
-  COUNT(DISTINCT TO_DATE(timestamp)) AS num_days
-FROM presentation.city_metrics_business_line
-WHERE currency = 'EUR' AND period = 'hour'
-  AND timestamp >= TO_TIMESTAMP('${startDate}')
-  AND timestamp < DATEADD('day', 1, TO_TIMESTAMP('${endDate}'))${geoFilter}
-GROUP BY HOUR(timestamp)
-ORDER BY hr`;
-}
-
-
-const TM = {
-  MONTH: 0, UH: 1, HQDR: 2, ADT: 3, GOV_LOSS: 4,
-  COURIERS: 5, DROPOFFS: 6, ORDERS: 7, DAYS: 8
-};
-
-const TRAJECTORY_METRICS = [
-  { key: 'dailyOrders',  tmIdx: TM.ORDERS,   perDay: true,  mIdx: M.TOTAL_ORDERS },
-  { key: 'couriers',     tmIdx: TM.COURIERS,  perDay: true,  mIdx: M.COURIERS },
-  { key: 'uh',           tmIdx: TM.UH,        perDay: false, mIdx: M.UH },
-  { key: 'hqdr',         tmIdx: TM.HQDR,      perDay: false, mIdx: M.HQDR },
-  { key: 'adt',          tmIdx: TM.ADT,       perDay: false, mIdx: M.ADT },
-  { key: 'govLoss',      tmIdx: TM.GOV_LOSS,  perDay: false, mIdx: M.GOV_LOSS },
-  { key: 'dropoffs',     tmIdx: TM.DROPOFFS,  perDay: true,  mIdx: M.DROPOFFS },
-];
-
-function computeTrajectory(lyMonthlyRows, tyMonthlyRows) {
-  function extractVal(row, metric) {
-    const raw = row[metric.tmIdx] || 0;
-    return metric.perDay ? raw / (row[TM.DAYS] || 1) : raw;
-  }
-
-  if (!lyMonthlyRows || lyMonthlyRows.length < 2) {
-    return null;
-  }
-
-  const lyBaseline = lyMonthlyRows[0];
-  const lyEvent = lyMonthlyRows[lyMonthlyRows.length - 1];
-
-  const lyTrajectory = lyMonthlyRows.map(row => {
-    const point = { month: row[TM.MONTH] };
-    TRAJECTORY_METRICS.forEach(m => {
-      const baseVal = extractVal(lyBaseline, m);
-      const val = extractVal(row, m);
-      point[m.key] = val;
-      point[m.key + '_ratio'] = baseVal > 0 ? val / baseVal : 1;
-    });
-    return point;
-  });
-
-  const tyData = (tyMonthlyRows || []).map(row => {
-    const point = { month: row[TM.MONTH] };
-    TRAJECTORY_METRICS.forEach(m => {
-      point[m.key] = extractVal(row, m);
-    });
-    return point;
-  });
-
-  const lyMonthCount = lyTrajectory.length;
-  const eventRatios = {};
-  TRAJECTORY_METRICS.forEach(m => {
-    eventRatios[m.key] = lyTrajectory[lyMonthCount - 1][m.key + '_ratio'];
-  });
-
-  const deviations = {};
-  TRAJECTORY_METRICS.forEach(m => {
-    deviations[m.key] = [];
-  });
-
-  const tyBaseline = tyData.length > 0 ? tyData[0] : null;
-
-  if (tyBaseline && tyData.length > 1) {
-    for (let i = 1; i < tyData.length; i++) {
-      const lyIdx = i < lyTrajectory.length ? i : lyTrajectory.length - 1;
-      TRAJECTORY_METRICS.forEach(m => {
-        const predicted = tyBaseline[m.key] * lyTrajectory[lyIdx][m.key + '_ratio'];
-        if (predicted > 0) {
-          deviations[m.key].push(tyData[i][m.key] / predicted);
-        }
-      });
-    }
-  }
-
-  const deviationFactors = {};
-  TRAJECTORY_METRICS.forEach(m => {
-    const devs = deviations[m.key];
-    if (devs.length > 0) {
-      const weights = devs.map((_, i) => i + 1);
-      const totalWeight = weights.reduce((s, w) => s + w, 0);
-      deviationFactors[m.key] = devs.reduce((s, d, i) => s + d * weights[i], 0) / totalWeight;
-    } else {
-      deviationFactors[m.key] = 1;
-    }
-  });
-
-  const projected = {};
-  TRAJECTORY_METRICS.forEach(m => {
-    const base = tyBaseline ? tyBaseline[m.key] : extractVal(lyBaseline, m);
-    projected[m.key] = base * eventRatios[m.key] * deviationFactors[m.key];
-  });
-
-  return {
-    projected,
-    eventRatios,
-    deviationFactors,
-    lyTrajectory,
-    tyData,
-    lyMonthCount,
-    tyMonthCount: tyData.length,
-  };
-}
-
-function buildMonthlyTrajectorySQL(countryCode, cityName, startDate, endDate) {
-  let geoFilter = '';
-  if (countryCode) geoFilter += `\n  AND country_code_alpha3 = '${countryCode}'`;
-  if (cityName) geoFilter += `\n  AND country = '${cityName}'`;
-
-  return `WITH city_metrics_business_line AS (
-  SELECT * FROM presentation.city_metrics_business_line
-  WHERE currency = 'EUR' AND period = 'day'
-)
-SELECT
-  DATE_TRUNC('month', TO_DATE(timestamp)) AS month,
-  SUM(undersupply_hours) / NULLIF(SUM(ideal_supply_hours), 0) AS uh_ratio,
-  SUM(high_quality_delivery_count) / NULLIF(SUM(hqdr_order_count), 0) AS hqdr,
-  SUM(average_delivery_time) / NULLIF(SUM(delivery_time_considered_tasks), 0) AS adt,
-  COALESCE(SUM(estimated_gov_lost_combined_mt), 0) / NULLIF(SUM(estimated_gov_lost_combined_divisor_mt), 0) AS gov_loss,
-  COALESCE(SUM(active_couriers), 0) AS active_couriers,
-  COALESCE(SUM(dropoff_task_count), 0) AS dropoff_tasks,
-  COALESCE(SUM(correctly_tracked_delivery_orders), 0) AS total_orders,
-  COUNT(DISTINCT TO_DATE(timestamp)) AS num_days
-FROM city_metrics_business_line
-WHERE timestamp >= TO_TIMESTAMP('${startDate}')
-  AND timestamp < DATEADD('day', 1, TO_TIMESTAMP('${endDate}'))${geoFilter}
-GROUP BY DATE_TRUNC('month', TO_DATE(timestamp))
-ORDER BY month`;
 }
 
 function parseHourlyRows(hourlyRows) {
@@ -2266,6 +2722,325 @@ function runForecast() {
   }
 }
 
+// ==================== Hourly Counterfactual Model ====================
+
+const ACTIVATION_EFFICIENCY = 0.4; // Only ~40% of spend translates to actual supply hours
+
+function computeCounterfactualUH(undersupplyHours, idealHours, actCost, bonusCost, cpih, currencyRate = 1) {
+  if (!idealHours || idealHours <= 0) return 0;
+  if (!cpih || cpih <= 0) return Math.min(1, Math.max(0, undersupplyHours) / idealHours);
+  const costEur = Math.max(0, actCost + bonusCost) / currencyRate;
+  const activationHours = (costEur / cpih) * ACTIVATION_EFFICIENCY;
+  return Math.min(1, Math.max(0, undersupplyHours + activationHours) / idealHours);
+}
+
+function solveWLS(points) {
+  // Weighted least squares: y ~ intercept + slope*x + quad*x^2
+  // points: [{x, y, w}]
+  // Returns {intercept, slope, quad} with TREND_SHRINKAGE applied to slope/quad
+  if (points.length < MIN_COMPARISON_POINTS) return null;
+
+  let sw = 0, swx = 0, swx2 = 0, swx3 = 0, swx4 = 0, swy = 0, swxy = 0, swx2y = 0;
+  for (const p of points) {
+    const { x, y, w } = p;
+    sw += w;
+    swx += w * x;
+    swx2 += w * x * x;
+    swx3 += w * x * x * x;
+    swx4 += w * x * x * x * x;
+    swy += w * y;
+    swxy += w * x * y;
+    swx2y += w * x * x * y;
+  }
+
+  // Normal equations for WLS quadratic: [sw swx swx2; swx swx2 swx3; swx2 swx3 swx4] * [a;b;c] = [swy; swxy; swx2y]
+  const A = [
+    [sw, swx, swx2],
+    [swx, swx2, swx3],
+    [swx2, swx3, swx4]
+  ];
+  const B = [swy, swxy, swx2y];
+
+  // Solve 3x3 via Cramer's rule
+  function det3(m) {
+    return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])
+         - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])
+         + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  }
+  const D = det3(A);
+  if (Math.abs(D) < 1e-12) return null;
+
+  function replaceCol(m, b, col) {
+    return m.map((row, i) => row.map((v, j) => j === col ? b[i] : v));
+  }
+
+  const alpha = det3(replaceCol(A, B, 0)) / D;
+  const rawSlope = det3(replaceCol(A, B, 1)) / D;
+  const rawQuad = det3(replaceCol(A, B, 2)) / D;
+
+  const dampedSlope = TREND_SHRINKAGE * rawSlope;
+  const dampedQuad = TREND_SHRINKAGE * rawQuad;
+
+  // Re-center intercept to preserve weighted mean (same as Martin)
+  let numSum = 0, denSum = 0;
+  for (const p of points) {
+    numSum += p.w * (p.y - dampedSlope * p.x - dampedQuad * p.x * p.x);
+    denSum += p.w;
+  }
+  const intercept = denSum > 0 ? numSum / denSum : alpha;
+
+  return { intercept, slope: dampedSlope, quad: dampedQuad };
+}
+
+function fitHourlyBaseline(panelRows, comparisonDates, cpih, currencyRate = 1) {
+  // panelRows: array of [dt, hr, undersupply_hours, ideal_supply_hours, hqd_count, hqdr_orders, adt_sum, adt_tasks, orders, act_cost, bonus_cost]
+  // comparisonDates: [{iso, weekOffset, isEvent}]
+  // Returns: { hourly: [{hr, residualUH, residualADT, residualHQDR, baselineUH, eventUH, ...}], confidence }
+
+  const dateMap = {};
+  comparisonDates.forEach(d => { dateMap[d.iso] = d; });
+
+  // Group by (hour, date)
+  const byHourDate = {};
+  for (const row of panelRows) {
+    let dt;
+    if (typeof row[0] === 'string') {
+      dt = row[0].slice(0, 10);
+    } else if (row[0] instanceof Date) {
+      dt = formatDate(row[0]);
+    } else {
+      dt = String(row[0]).slice(0, 10);
+    }
+    const hr = Math.round(Number(row[1]));
+    const key = `${hr}_${dt}`;
+    byHourDate[key] = {
+      dt, hr,
+      undersupplyHours: Number(row[2]) || 0,
+      idealHours: Number(row[3]) || 0,
+      hqdCount: Number(row[4]) || 0,
+      hqdrOrders: Number(row[5]) || 0,
+      adtSum: Number(row[6]) || 0,
+      adtTasks: Number(row[7]) || 0,
+      orders: Number(row[8]) || 0,
+      actCost: Number(row[9]) || 0,
+      bonusCost: Number(row[10]) || 0,
+    };
+  }
+
+  const hourly = [];
+  let totalConfidence = 0;
+
+  // Debug: check key matching for hour 12
+  const sampleKeys = Object.keys(byHourDate).slice(0, 5);
+  const sampleCompKeys = comparisonDates.slice(0, 3).map(cd => `12_${cd.iso}`);
+  console.log(`[fitHourly] Data keys sample:`, sampleKeys);
+  console.log(`[fitHourly] Looking for keys like:`, sampleCompKeys);
+  console.log(`[fitHourly] Total unique hour_date combos:`, Object.keys(byHourDate).length);
+
+  for (let h = 0; h < 24; h++) {
+    const nonEventPoints = [];
+    let eventPoint = null;
+
+    for (const cd of comparisonDates) {
+      const key = `${h}_${cd.iso}`;
+      const data = byHourDate[key];
+      if (!data) continue;
+
+      const uhCF = computeCounterfactualUH(data.undersupplyHours, data.idealHours, data.actCost, data.bonusCost, cpih, currencyRate);
+      const adt = data.adtTasks > 0 ? data.adtSum / data.adtTasks : 0;
+      const hqdr = data.hqdrOrders > 0 ? data.hqdCount / data.hqdrOrders : 0;
+
+      const point = { weekOffset: cd.weekOffset, uhCF, adt, hqdr, orders: data.orders, idealHours: data.idealHours, dt: cd.iso };
+
+      if (cd.isEvent) {
+        eventPoint = point;
+      } else {
+        nonEventPoints.push(point);
+      }
+    }
+
+    // Compute weight for each non-event point
+    const weightedPoints = nonEventPoints.map(p => ({
+      ...p,
+      weight: Math.max(0, 1 - Math.abs(p.weekOffset) / (WINDOW_WEEKS + 1))
+    }));
+
+    const uhFit = solveWLS(weightedPoints.map(p => ({ x: p.weekOffset, y: p.uhCF, w: p.weight })));
+    const adtFit = solveWLS(weightedPoints.map(p => ({ x: p.weekOffset, y: p.adt, w: p.weight })));
+    const hqdrFit = solveWLS(weightedPoints.map(p => ({ x: p.weekOffset, y: p.hqdr, w: p.weight })));
+    const ordersFit = solveWLS(weightedPoints.map(p => ({ x: p.weekOffset, y: p.orders, w: p.weight })));
+
+    let residualUH = 0, residualADT = 0, residualHQDR = 0, residualOrders = 0;
+    let baselineUH = 0, baselineADT = 0, baselineHQDR = 0, baselineOrders = 0;
+    let eventUH = 0, eventADT = 0, eventHQDR = 0, eventOrders = 0;
+    let idealHoursEvent = 0, ordersEvent = 0;
+    let confidence = 'none';
+
+    if (eventPoint) {
+      eventUH = eventPoint.uhCF;
+      eventADT = eventPoint.adt;
+      eventHQDR = eventPoint.hqdr;
+      eventOrders = eventPoint.orders;
+      idealHoursEvent = eventPoint.idealHours;
+      ordersEvent = eventPoint.orders;
+    }
+
+    if (uhFit && eventPoint) {
+      baselineUH = uhFit.intercept;
+      residualUH = Math.max(0, eventUH - baselineUH);
+      confidence = weightedPoints.length >= 10 ? 'high' : 'medium';
+    } else if (eventPoint && weightedPoints.length > 0) {
+      const avgUH = weightedPoints.reduce((s, p) => s + p.uhCF * p.weight, 0) / weightedPoints.reduce((s, p) => s + p.weight, 0);
+      baselineUH = avgUH;
+      residualUH = Math.max(0, eventUH - avgUH);
+      confidence = 'low';
+    }
+
+    if (adtFit && eventPoint) {
+      baselineADT = adtFit.intercept;
+      residualADT = Math.max(0, eventADT - baselineADT);
+    } else if (eventPoint && weightedPoints.length > 0) {
+      const avgADT = weightedPoints.reduce((s, p) => s + p.adt * p.weight, 0) / weightedPoints.reduce((s, p) => s + p.weight, 0);
+      baselineADT = avgADT;
+      residualADT = Math.max(0, eventADT - avgADT);
+    }
+
+    if (hqdrFit && eventPoint) {
+      baselineHQDR = hqdrFit.intercept;
+      residualHQDR = Math.min(0, eventHQDR - baselineHQDR);
+    } else if (eventPoint && weightedPoints.length > 0) {
+      const avgHQDR = weightedPoints.reduce((s, p) => s + p.hqdr * p.weight, 0) / weightedPoints.reduce((s, p) => s + p.weight, 0);
+      baselineHQDR = avgHQDR;
+      residualHQDR = Math.min(0, eventHQDR - avgHQDR);
+    }
+
+    if (ordersFit && eventPoint) {
+      baselineOrders = ordersFit.intercept;
+      residualOrders = eventOrders - baselineOrders;
+    } else if (eventPoint && weightedPoints.length > 0) {
+      const avgOrders = weightedPoints.reduce((s, p) => s + p.orders * p.weight, 0) / weightedPoints.reduce((s, p) => s + p.weight, 0);
+      baselineOrders = avgOrders;
+      residualOrders = eventOrders - avgOrders;
+    }
+
+    if (confidence !== 'none') totalConfidence++;
+
+    hourly.push({
+      hr: h, residualUH, residualADT, residualHQDR, residualOrders,
+      baselineUH, baselineADT, baselineHQDR, baselineOrders,
+      eventUH, eventADT, eventHQDR, eventOrders,
+      idealHoursEvent, ordersEvent, confidence,
+      nonEventCount: weightedPoints.length,
+    });
+  }
+
+  // Temporal smoothing: 3-hour weighted moving average on residuals to reduce hour-to-hour noise
+  const smoothed = hourly.map((h, i) => {
+    const prev = hourly[i - 1];
+    const next = hourly[i + 1];
+    const w0 = 0.5, w1 = 0.25;
+    const smoothUH = prev && next
+      ? w0 * h.residualUH + w1 * prev.residualUH + w1 * next.residualUH
+      : prev ? (w0 + w1) * h.residualUH + w1 * prev.residualUH
+      : next ? (w0 + w1) * h.residualUH + w1 * next.residualUH
+      : h.residualUH;
+    const smoothADT = prev && next
+      ? w0 * h.residualADT + w1 * prev.residualADT + w1 * next.residualADT
+      : h.residualADT;
+    const smoothOrders = prev && next
+      ? w0 * h.residualOrders + w1 * prev.residualOrders + w1 * next.residualOrders
+      : h.residualOrders;
+    return { ...h, residualUH: Math.max(0, smoothUH), residualADT: Math.max(0, smoothADT), residualOrders: smoothOrders };
+  });
+
+  return { hourly: smoothed, overallConfidence: totalConfidence >= 18 ? 'high' : totalConfidence >= 12 ? 'medium' : 'low' };
+}
+
+function computeTYBaseline(tyBaselineRows) {
+  // tyBaselineRows: array of [dt, hr, undersupply_hours, ideal_supply_hours, hqd_count, hqdr_orders, adt_sum, adt_tasks, orders, act_cost, bonus_cost]
+  // Average per hour across the recent same-weekday dates
+  const byHour = {};
+  for (let h = 0; h < 24; h++) byHour[h] = { uhNumer: 0, uhDenom: 0, hqdCount: 0, hqdrOrders: 0, adtSum: 0, adtTasks: 0, orders: 0, idealHours: 0, days: 0 };
+
+  for (const row of tyBaselineRows) {
+    const hr = Math.round(Number(row[1]));
+    if (hr < 0 || hr > 23) continue;
+    const b = byHour[hr];
+    b.uhNumer += (Number(row[2]) || 0);
+    b.uhDenom += (Number(row[3]) || 0);
+    b.hqdCount += (Number(row[4]) || 0);
+    b.hqdrOrders += (Number(row[5]) || 0);
+    b.adtSum += (Number(row[6]) || 0);
+    b.adtTasks += (Number(row[7]) || 0);
+    b.orders += (Number(row[8]) || 0);
+    b.idealHours += (Number(row[3]) || 0);
+    b.days++;
+  }
+
+  const result = [];
+  for (let h = 0; h < 24; h++) {
+    const b = byHour[h];
+    const numDays = b.days > 0 ? b.days : 1;
+    result.push({
+      hr: h,
+      uh: b.uhDenom > 0 ? b.uhNumer / b.uhDenom : 0,
+      adt: b.adtTasks > 0 ? b.adtSum / b.adtTasks : 0,
+      hqdr: b.hqdrOrders > 0 ? b.hqdCount / b.hqdrOrders : 0,
+      orders: b.orders / numDays,
+      idealHours: b.idealHours / numDays,
+    });
+  }
+  return result;
+}
+
+function forecastHourly(tyBaseline, lyResiduals) {
+  const result = [];
+  for (let h = 0; h < 24; h++) {
+    const base = tyBaseline[h];
+    const res = lyResiduals[h];
+    const predictedOrders = Math.max(0, base.orders + (res.residualOrders || 0));
+    result.push({
+      hr: h,
+      predictedUH: Math.min(1, Math.max(0, base.uh + res.residualUH)),
+      predictedADT: Math.max(0, base.adt + res.residualADT),
+      predictedHQDR: Math.min(1, Math.max(0, base.hqdr + res.residualHQDR)),
+      baselineUH: base.uh,
+      baselineADT: base.adt,
+      baselineHQDR: base.hqdr,
+      residualUH: res.residualUH,
+      residualADT: res.residualADT,
+      residualHQDR: res.residualHQDR,
+      baselineOrders: base.orders,
+      residualOrders: res.residualOrders || 0,
+      orders: predictedOrders,
+      idealHours: base.idealHours,
+      confidence: res.confidence,
+    });
+  }
+  return result;
+}
+
+function estimateHourlySpend(hourlyForecast, cpdoEntry, dow, threshold = 0.07) {
+  let totalSpend = 0;
+  const flaggedHours = [];
+  const avgCpdo = cpdoEntry ? cpdoEntry.avgCpdo || 0 : 0;
+
+  for (const h of hourlyForecast) {
+    if (h.hr < OPERATING_HOURS_START || h.hr >= OPERATING_HOURS_END) continue;
+    if (h.predictedUH > threshold && h.residualUH > 0) {
+      const boost = getBoostFromUH(h.predictedUH);
+      const cpdo = cpdoEntry?.cpdoGrid?.[`${dow}_${h.hr}`] ?? avgCpdo;
+      const cost = h.orders * cpdo * boost;
+      totalSpend += cost;
+      flaggedHours.push({
+        hr: h.hr, cost, predictedUH: h.predictedUH, residualUH: h.residualUH,
+        orders: h.orders, cpdo, boost,
+      });
+    }
+  }
+  return { totalSpend, flaggedHours, avgCpdo };
+}
+
 async function runForecasterAnalysis() {
   const countryCode = document.getElementById('fcCountry').value;
   const cityName = document.getElementById('fcCity').value;
@@ -2273,7 +3048,6 @@ async function runForecasterAnalysis() {
   const lyEnd = document.getElementById('fcLastYearEnd').value;
   const tyStart = document.getElementById('fcThisYearStart').value;
   const tyEnd = document.getElementById('fcThisYearEnd').value;
-  const baselineWeeks = parseInt(document.getElementById('fcBaselineWeeks').value) || 4;
 
   if (!countryCode) { alert('Please select a country.'); return; }
   if (!tyStart || !tyEnd) { alert('Please set the 2026 event dates.'); return; }
@@ -2287,156 +3061,146 @@ async function runForecasterAnalysis() {
   errBox.classList.add('hidden');
   resultsDiv.classList.add('hidden');
   document.getElementById('scanResultsContainer').classList.add('hidden');
+  document.querySelector('.container')?.classList.remove('wide');
 
-  const today = new Date();
-  const blEnd = new Date(today);
-  blEnd.setDate(blEnd.getDate() - 1);
-  const blStart = new Date(blEnd);
-  blStart.setDate(blStart.getDate() - (baselineWeeks * 7) + 1);
-  const tyRecentStart = formatDate(blStart);
-  const tyRecentEnd = formatDate(blEnd);
+  const tyEventStart = parseDate(tyStart);
+  const tyEventEnd = parseDate(tyEnd);
+  const tyEventDays = Math.round((tyEventEnd - tyEventStart) / 86400000) + 1;
+  const lyDow = getDOWName(lyStart);
+  const tyDow = getDOWName(tyStart);
 
-  const lySameStart = shiftDate(tyRecentStart, -1);
-  const lySameEnd = shiftDate(tyRecentEnd, -1);
+  // Build comparison dates for the LY event (±8 weeks same weekday)
+  const comparisonDates = buildComparisonDates(lyStart, WINDOW_WEEKS);
 
-  const lyEventStartDate = parseDate(lyStart);
-  const lyPreEndDate = new Date(lyEventStartDate);
-  lyPreEndDate.setDate(lyPreEndDate.getDate() - 1);
-  const lyPreStartDate = new Date(lyPreEndDate);
-  lyPreStartDate.setDate(lyPreStartDate.getDate() - (baselineWeeks * 7) + 1);
-  const lyPreStart = formatDate(lyPreStartDate);
-  const lyPreEnd = formatDate(lyPreEndDate);
+  // Two new SQL queries: LY hourly panel + TY baseline
+  const panelSQL = buildHourlyPanelSQL(countryCode, cityName, comparisonDates);
+  const tyBaselineSQL = buildTYBaselineSQL(countryCode, cityName, tyStart, 3);
+  // Also keep daily metrics query for LY event (for the LY comparison card)
+  const lyDailySQL = buildMetricsSQL(countryCode, cityName, lyStart, lyEnd);
 
-    const queries = [
-    { sql: buildMetricsSQL(countryCode, cityName, lyStart, lyEnd), label: 'LY Event' },
-    { sql: buildMetricsSQL(countryCode, cityName, lyPreStart, lyPreEnd), label: 'LY Pre-Event' },
-    { sql: buildMetricsSQL(countryCode, cityName, tyRecentStart, tyRecentEnd), label: 'TY Recent' },
-    { sql: buildMetricsSQL(countryCode, cityName, lySameStart, lySameEnd), label: 'LY Same Period' },
-    { sql: buildDOWSQL(countryCode, cityName), label: 'DOW Distribution' },
-    { sql: buildMonthlyTrajectorySQL(countryCode, cityName, lySameStart, lyEnd), label: 'LY Monthly Trajectory' },
-    { sql: buildMonthlyTrajectorySQL(countryCode, cityName, shiftDate(lySameStart, 1), tyRecentEnd), label: 'TY Monthly Trajectory' },
-  ];
+  console.log('[Forecaster] INPUTS: countryCode=', countryCode, 'cityName=', cityName, 'lyStart=', lyStart, 'lyEnd=', lyEnd, 'tyStart=', tyStart, 'tyEnd=', tyEnd);
 
   try {
-    const promises = queries.map(async q => {
-      const resp = await fetch('/api/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sql: q.sql }),
-      });
-      const data = await resp.json();
-      if (!resp.ok || data.error) throw new Error(`${q.label}: ${data.error || 'Query failed'}`);
-      return data;
-    });
-    const results = await Promise.all(promises);
+    // Debug: test queries to isolate the issue
+    const testDailySQL = `SELECT COUNT(*) AS cnt, MIN(TO_CHAR(TO_DATE(timestamp),'YYYY-MM-DD')) AS min_dt, MAX(TO_CHAR(TO_DATE(timestamp),'YYYY-MM-DD')) AS max_dt FROM presentation.city_metrics_business_line WHERE currency = 'EUR' AND period = 'day' AND country_code_alpha3 = '${countryCode}' AND country = '${cityName}'`;
+    const testHourlySQL = `SELECT COUNT(*) AS cnt, MIN(TO_CHAR(TO_DATE(timestamp),'YYYY-MM-DD')) AS min_dt, MAX(TO_CHAR(TO_DATE(timestamp),'YYYY-MM-DD')) AS max_dt FROM presentation.city_metrics_business_line WHERE currency = 'EUR' AND period = 'hour' AND country_code_alpha3 = '${countryCode}' AND country = '${cityName}'`;
+    const [testD, testH] = await Promise.all([
+      fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: testDailySQL }) }).then(r => r.json()),
+      fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: testHourlySQL }) }).then(r => r.json()),
+    ]);
+    const dr = testD.rows?.[0] || [];
+    const hr = testH.rows?.[0] || [];
+    console.log(`[Forecaster] TEST daily: ${dr[0]} rows, from ${dr[1]} to ${dr[2]}`);
+    console.log(`[Forecaster] TEST hourly: ${hr[0]} rows, from ${hr[1]} to ${hr[2]}`);
+    // Test fleet_supply_hours (Martin's hourly data source)
+    const fleetName = cityName ? cityName.toLowerCase().replace(/[\s\-]+/g, '_').replace(/[^\w]/g, '') : '';
+    const testFleetSQL = `SELECT COUNT(*) as cnt, MIN(TO_CHAR(TO_DATE(report_time_local),'YYYY-MM-DD')) AS min_dt, MAX(TO_CHAR(TO_DATE(report_time_local),'YYYY-MM-DD')) AS max_dt FROM courier.fleet_supply_hours WHERE fleet_name = '${fleetName}'`;
+    const testFleet = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: testFleetSQL }) }).then(r => r.json());
+    const fr = testFleet.rows?.[0] || [];
+    console.log(`[Forecaster] fleet_supply_hours for "${fleetName}": ${fr[0]} rows, from ${fr[1]} to ${fr[2]}`);
 
+    const [martinParamsP, cpdoCities, panelResult, tyBaselineResult, lyDailyResult] = await Promise.all([
+      loadMartinParams(),
+      loadCPDO(countryCode),
+      (async () => {
+        const resp = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: panelSQL }) });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(`LY Hourly Panel: ${data.error || 'Query failed'}`);
+        return data;
+      })(),
+      (async () => {
+        const resp = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: tyBaselineSQL }) });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(`TY Baseline: ${data.error || 'Query failed'}`);
+        return data;
+      })(),
+      (async () => {
+        const resp = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: lyDailySQL }) });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(`LY Daily: ${data.error || 'Query failed'}`);
+        return data;
+      })(),
+    ]);
+
+    const martinKey = getMartinCountryKey(countryCode, martinParamsP);
+    const countryParams = martinParamsP[martinKey] || null;
+    const cpih = countryParams ? countryParams.cpih : 0;
+    const fxRate = getCurrencyRate(countryCode);
+    const panelRows = panelResult.rows || [];
+    const tyBaselineRows = tyBaselineResult.rows || [];
     const emptyRow = new Array(13).fill(0);
-    const lyEvent = results[0].rows[0] || emptyRow;
-    const lyPreEvent = results[1].rows[0] || emptyRow;
-    const tyRecent = results[2].rows[0] || emptyRow;
-    const lySame = results[3].rows[0] || emptyRow;
-    const dowRows = results[4].rows || [];
-    const lyMonthlyRows = results[5].rows || [];
-    const tyMonthlyRows = results[6].rows || [];
+    const lyEvent = lyDailyResult.rows[0] || emptyRow;
 
-    const trajectory = computeTrajectory(lyMonthlyRows, tyMonthlyRows);
+    console.log(`[Forecaster] Panel rows: ${panelRows.length}, TY baseline rows: ${tyBaselineRows.length}, CPIH: ${cpih}, FX rate: ${fxRate}`);
+    console.log(`[Forecaster] Country params:`, countryParams);
+    console.log(`[Forecaster] Comparison dates (first 3):`, comparisonDates.slice(0, 3));
+    console.log(`[Forecaster] Panel sample row:`, panelRows[0]);
+    console.log(`[Forecaster] TY baseline sample row:`, tyBaselineRows[0]);
 
-    const dow = computeDOWFactor(dowRows, lyStart, lyEnd, tyStart, tyEnd);
+    // Step 3: Fit per-hour counterfactual baseline and extract residuals
+    const { hourly: lyResiduals, overallConfidence } = fitHourlyBaseline(panelRows, comparisonDates, cpih, fxRate);
+    console.log(`[Forecaster] Residuals confidence: ${overallConfidence}, peak UH residual: ${Math.max(...lyResiduals.map(h => h.residualUH)).toFixed(4)}`);
+    console.log(`[Forecaster] Hour 18 detail:`, lyResiduals[18]);
 
-    const tyBaselineDailyOrders = ratio(tyRecent[M.TOTAL_ORDERS], tyRecent[M.NUM_DAYS], 0);
-    const lyBaselineDailyOrders = ratio(lySame[M.TOTAL_ORDERS], lySame[M.NUM_DAYS], 0);
-    const growthFactor = ratio(tyBaselineDailyOrders, lyBaselineDailyOrders, 1);
-    const dowFactor = dow.factor;
+    // Step 4: Compute TY baseline per hour
+    const tyBaseline = computeTYBaseline(tyBaselineRows);
 
-    const lyEventDays = lyEvent[M.NUM_DAYS] || 1;
-    const lyEventDailyOrders = ratio(lyEvent[M.TOTAL_ORDERS], lyEventDays, 0);
-    const eventToBaselineRatio = ratio(lyEventDailyOrders, lyBaselineDailyOrders, 1);
+    // Step 5: Combine into forecast
+    const hourlyForecast = forecastHourly(tyBaseline, lyResiduals);
 
+    // Step 6: Estimate spend using CPDO calculator
+    const tyEventDow = tyEventStart.getDay();
+    const sfDow = tyEventDow === 0 ? 7 : tyEventDow;
+    let cpdoEntry = null;
+    if (cpdoCities) {
+      if (cityName && cpdoCities[cityName]) {
+        cpdoEntry = cpdoCities[cityName];
+      } else if (!cityName) {
+        const allEntries = Object.values(cpdoCities);
+        if (allEntries.length > 0) {
+          const totalAvg = allEntries.reduce((s, e) => s + (e.avgCpdo || 0), 0) / allEntries.length;
+          cpdoEntry = { avgCpdo: totalAvg };
+        }
+      }
+    }
+    const spendBreakdown = estimateHourlySpend(hourlyForecast, cpdoEntry, sfDow);
+    const predictedTotal = spendBreakdown.totalSpend * tyEventDays;
+
+    // Peak residuals across hours
+    const peakResidualUH = Math.max(...lyResiduals.map(h => h.residualUH));
+    const peakResidualADT = Math.max(...lyResiduals.map(h => h.residualADT));
+    const peakResidualHQDR = Math.min(...lyResiduals.map(h => h.residualHQDR));
+
+    // Average TY baseline UH (daily equivalent)
+    const tyBaselineUH = tyBaseline.reduce((s, h) => s + h.uh, 0) / 24;
+
+    // Detect peak hours (hours where predicted UH > 7%, excluding night hours)
+    const flagged = hourlyForecast.filter(h => h.predictedUH > 0.07 && h.hr >= OPERATING_HOURS_START && h.hr < OPERATING_HOURS_END).map(h => ({ hour: h.hr, hourUH: h.predictedUH }));
+    const peakHours = groupConsecutiveHours(flagged);
+
+    // LY spend
     const lyTotalSpend = Math.abs(lyEvent[M.TOTAL_SPEND] || 0);
     const lyActSpend = Math.abs(lyEvent[M.ACT_SPEND] || 0);
     const lyBonusSpend = Math.abs(lyEvent[M.BONUS_SPEND] || 0);
 
-    const tyEventStart = parseDate(tyStart);
-    const tyEventEnd = parseDate(tyEnd);
-    const tyEventDays = Math.round((tyEventEnd - tyEventStart) / 86400000) + 1;
+    // Comparison points used (average across hours)
+    const avgPoints = Math.round(lyResiduals.reduce((s, h) => s + h.nonEventCount, 0) / 24);
 
-    let predictedDailyOrders;
-    if (trajectory) {
-      predictedDailyOrders = trajectory.projected.dailyOrders * eventToBaselineRatio * dowFactor;
-    } else {
-      predictedDailyOrders = tyBaselineDailyOrders * eventToBaselineRatio * dowFactor;
-    }
-
-    const lyEventUH = lyEvent[M.UH] || 0;
-    const uhRatio = ratio(tyRecent[M.UH] || 0, lySame[M.UH] || 0, 1);
-    let predictedUH;
-    if (trajectory) {
-      const trajectoryBaseUH = trajectory.projected.uh;
-      predictedUH = Math.max(trajectoryBaseUH, lyEventUH * uhRatio);
-    } else {
-      predictedUH = lyEventUH * uhRatio;
-    }
-
-    const cpdoCities = await loadCPDO(countryCode);
-    const avgCpdoEntry = cpdoCities[cityName];
-    const fallbackCpdo = avgCpdoEntry ? avgCpdoEntry.avgCpdo : 0;
-
-    const lyOrders = lyEvent[M.TOTAL_ORDERS] || 0;
-    const boostResult = getBoostPct(predictedUH, lyTotalSpend, lyOrders, fallbackCpdo);
-    const boostPct = boostResult.boost;
-    const boostSource = boostResult.source;
-    const lyEffectiveBoost = boostResult.lyEffective;
-
-    const tyEventDow = (tyEventStart.getDay() + 6) % 7;
-    const volProfile = avgCpdoEntry ? avgCpdoEntry.volProfile : null;
-    const tfRecs = recommendTimeframes(volProfile, tyEventDow, predictedUH, lyTotalSpend);
-
-    tfRecs.forEach(rec => {
-      const calc = computeHourlyCost(cpdoCities, cityName, tyStart, tyEnd, boostPct, predictedDailyOrders, rec.from, rec.to);
-      rec.cost = calc.totalCost;
-      rec.orders = calc.boostedOrders;
-      rec.avgCpdo = calc.avgCpdo;
-    });
-
-    let predictedTotal = 0, boostedOrders = 0, avgCpdo = 0;
-    let activatedBlocks = tfRecs;
-
-    if (tfRecs.length > 0) {
-      predictedTotal = tfRecs.reduce((s, r) => s + r.cost, 0);
-      boostedOrders = tfRecs.reduce((s, r) => s + r.orders, 0);
-      const weightedCpdo = tfRecs.reduce((s, r) => s + r.avgCpdo * r.orders, 0);
-      avgCpdo = boostedOrders > 0 ? weightedCpdo / boostedOrders : 0;
-    } else if (boostSource === 'ly_spend') {
-      const defaultBlocks = [
-        { id: 'dinner', label: 'Dinner', from: 17, to: 20 },
-        { id: 'lunch', label: 'Lunch', from: 11, to: 13 },
-      ];
-      activatedBlocks = defaultBlocks.map(b => {
-        const calc = computeHourlyCost(cpdoCities, cityName, tyStart, tyEnd, boostPct, predictedDailyOrders, b.from, b.to);
-        return { ...b, cost: calc.totalCost, orders: calc.boostedOrders, avgCpdo: calc.avgCpdo, severity: 'moderate', maxUH: 0, avgUH: 0, fromLYSpend: true };
-      });
-      predictedTotal = activatedBlocks.reduce((s, r) => s + r.cost, 0);
-      boostedOrders = activatedBlocks.reduce((s, r) => s + r.orders, 0);
-      const weightedCpdo = activatedBlocks.reduce((s, r) => s + r.avgCpdo * r.orders, 0);
-      avgCpdo = boostedOrders > 0 ? weightedCpdo / boostedOrders : 0;
-    }
-
+    // --- Build results object ---
     fcLastResults = {
-      lyEvent, lyPreEvent, tyRecent, lySame,
-      growthFactor, dowFactor, dow,
-      eventToBaselineRatio, tyBaselineDailyOrders, lyBaselineDailyOrders,
+      countryCode, cityName, tyStart, tyEnd, lyStart, lyEnd,
+      tyEventDays, lyDow, tyDow,
+      lyEvent,
+      hourlyForecast, lyResiduals, tyBaseline,
+      peakResidualUH, peakResidualADT, peakResidualHQDR,
+      tyBaselineUH,
+      predictedTotal, spendBreakdown,
+      countryParams,
+      peakHours,
+      modelConfidence: overallConfidence,
+      comparisonPointsUsed: avgPoints,
+      tyBaselineWeeks: 3,
       lyTotalSpend, lyActSpend, lyBonusSpend,
-      lyEventDailyOrders, predictedDailyOrders, lyOrders,
-      predictedUH, boostPct, boostSource, lyEffectiveBoost, avgCpdo,
-      predictedTotal, tyEventDays, boostedOrders,
-      activatedBlocks,
-      tfRecs,
-      trajectory,
-      uhRatio,
-      countryCode, cityName,
-      tyStart, tyEnd, lyStart, lyEnd,
-      tyRecentStart, tyRecentEnd, lySameStart, lySameEnd,
-      lyPreStart, lyPreEnd, baselineWeeks,
     };
 
     if (wfCurrentEvent) wfCaptureForecastSummary();
@@ -2447,10 +3211,74 @@ async function runForecasterAnalysis() {
   } catch (err) {
     errBox.textContent = 'Error: ' + err.message;
     errBox.classList.remove('hidden');
+    console.error('Forecaster error:', err);
   } finally {
     btn.classList.remove('loading');
     btn.disabled = false;
   }
+}
+
+function getDOWName(dateStr) {
+  const d = parseDate(dateStr);
+  return DOW_NAMES[d.getDay()];
+}
+
+function groupConsecutiveHours(flagged) {
+  if (flagged.length === 0) return [];
+  flagged.sort((a, b) => a.hour - b.hour);
+  const blocks = [];
+  let cur = { from: flagged[0].hour, to: flagged[0].hour + 1, maxUH: flagged[0].hourUH, hours: [flagged[0]] };
+  for (let i = 1; i < flagged.length; i++) {
+    if (flagged[i].hour <= cur.to) {
+      cur.to = flagged[i].hour + 1;
+      if (flagged[i].hourUH > cur.maxUH) cur.maxUH = flagged[i].hourUH;
+      cur.hours.push(flagged[i]);
+    } else {
+      blocks.push(cur);
+      cur = { from: flagged[i].hour, to: flagged[i].hour + 1, maxUH: flagged[i].hourUH, hours: [flagged[i]] };
+    }
+  }
+  blocks.push(cur);
+  return blocks;
+}
+
+function detectPeakHours(volProfile, dow, predictedUH, baselineUH, residualUH, uhMethod) {
+  if (!volProfile) return [];
+
+  let dayTotalVol = 0;
+  const hourVols = {};
+  for (let h = 0; h < 24; h++) {
+    const vol = volProfile[`${dow}_${h}`] || 0;
+    hourVols[h] = vol;
+    dayTotalVol += vol;
+  }
+  if (dayTotalVol <= 0) return [];
+
+  // Flag hours where order share is above average (busiest hours = where activation helps)
+  const avgHourVol = dayTotalVol / 24;
+  const flagged = [];
+  for (let h = 0; h < 24; h++) {
+    if (hourVols[h] > avgHourVol * 1.3) {
+      flagged.push({ hour: h, hourUH: predictedUH, orders: hourVols[h] });
+    }
+  }
+
+  // Group consecutive hours into blocks
+  if (flagged.length === 0) return [];
+  const blocks = [];
+  let cur = { from: flagged[0].hour, to: flagged[0].hour + 1, maxUH: flagged[0].hourUH, hours: [flagged[0]] };
+  for (let i = 1; i < flagged.length; i++) {
+    if (flagged[i].hour <= cur.to) {
+      cur.to = flagged[i].hour + 1;
+      if (flagged[i].hourUH > cur.maxUH) cur.maxUH = flagged[i].hourUH;
+      cur.hours.push(flagged[i]);
+    } else {
+      blocks.push(cur);
+      cur = { from: flagged[i].hour, to: flagged[i].hour + 1, maxUH: flagged[i].hourUH, hours: [flagged[i]] };
+    }
+  }
+  blocks.push(cur);
+  return blocks;
 }
 
 // ==================== Rendering ====================
@@ -2458,507 +3286,341 @@ async function runForecasterAnalysis() {
 function renderResults() {
   const r = fcLastResults;
   if (!r) return;
-
-  renderLYImpact(r);
-  renderYoYTrend(r);
-  renderProjection(r);
+  renderDecisionCard(r);
+  renderLYComparison(r);
   renderHourlyHeatmap(r);
-  renderTimeframeRecs(r);
-  renderCostForecast(r);
-  renderKeyDrivers(r);
+  renderDetail(r);
 }
 
-function renderDeltaTable(tbodyId, data1, data2) {
-  const tbody = document.getElementById(tbodyId);
-  tbody.innerHTML = '';
-
-  METRICS_DEF.forEach(m => {
-    const v1 = metricVal(data1, m);
-    const v2 = metricVal(data2, m);
-    const delta = v2 - v1;
-    const pctChange = v1 !== 0 ? ((v2 - v1) / Math.abs(v1)) * 100 : 0;
-
-    const isWorse = m.higherIsWorse ? delta > 0.001 : delta < -0.001;
-    const isBetter = m.higherIsWorse ? delta < -0.001 : delta > 0.001;
-    const deltaClass = isWorse ? 'fc-delta-positive' : isBetter ? 'fc-delta-negative' : 'fc-delta-neutral';
-
-    tbody.innerHTML += `<tr>
-      <td class="metric-name">${m.name}</td>
-      <td>${fmtMetric(v1, m.fmt)}</td>
-      <td>${fmtMetric(v2, m.fmt)}</td>
-      <td class="${deltaClass}">${fmtDelta(delta, pctChange, m.fmt)}</td>
-    </tr>`;
-  });
-}
-
-function renderLYImpact(r) {
-  document.getElementById('lyImpactSubtitle').textContent =
-    `How the event disrupted ${r.cityName || r.countryCode}: ${dateRangeLabel(r.lyPreStart, r.lyPreEnd)} (baseline) vs ${dateRangeLabel(r.lyStart, r.lyEnd)} (event)`;
-  renderDeltaTable('lyImpactBody', r.lyPreEvent, r.lyEvent);
-}
-
-function renderYoYTrend(r) {
-  document.getElementById('yoySubtitle').textContent =
-    `Comparing ${dateRangeLabel(r.lySameStart, r.lySameEnd)} vs ${dateRangeLabel(r.tyRecentStart, r.tyRecentEnd)}`;
-  document.getElementById('yoyCol2025').textContent = dateRangeLabel(r.lySameStart, r.lySameEnd);
-  document.getElementById('yoyCol2026').textContent = dateRangeLabel(r.tyRecentStart, r.tyRecentEnd);
-  renderDeltaTable('yoyBody', r.lySame, r.tyRecent);
-}
-
-function renderProjection(r) {
-  const t = r.trajectory;
-  const methodLabel = t
-    ? `Seasonal trajectory: tracked ${t.lyMonthCount} months LY, ${t.tyMonthCount} months TY actual data. Deviation factor applied to project forward.`
-    : `Simple ratio projection (trajectory data unavailable)`;
-  document.getElementById('projSubtitle').textContent = methodLabel;
-
-  const tbody = document.getElementById('projBody');
-  tbody.innerHTML = '';
-
-  const trajMap = {};
-  if (t) {
-    TRAJECTORY_METRICS.forEach(tm => {
-      trajMap[tm.mIdx] = {
-        projected: t.projected[tm.key],
-        deviation: t.deviationFactors[tm.key],
-        eventRatio: t.eventRatios[tm.key],
-        perDay: tm.perDay,
-      };
-    });
-  }
-
-  METRICS_DEF.forEach(m => {
-    const current = metricVal(r.tyRecent, m);
-    const lyEvent = metricVal(r.lyEvent, m);
-    const lySame = metricVal(r.lySame, m);
-
-    let projected;
-    const trajEntry = trajMap[m.idx];
-
-    if (m.idx === M.TOTAL_ORDERS && m.perDay) {
-      projected = r.predictedDailyOrders;
-    } else if (m.idx === M.UH) {
-      projected = r.predictedUH;
-    } else if (m.idx === M.ACT_PER_ORDER) {
-      const totalEventOrders = r.predictedDailyOrders * r.tyEventDays;
-      projected = totalEventOrders > 0 ? r.predictedTotal / totalEventOrders : 0;
-    } else if (m.idx === M.BONUS_PER_ORDER) {
-      projected = 0;
-    } else if (trajEntry) {
-      const eventSpike = lySame > 0 ? lyEvent / lySame : 1;
-      projected = trajEntry.projected * eventSpike;
-    } else {
-      const drift = ratio(lyEvent, lySame, 1);
-      projected = current * drift;
-    }
-
-    const diff = projected - lyEvent;
-    const isWorse = m.higherIsWorse ? diff > 0.001 : diff < -0.001;
-    const isBetter = m.higherIsWorse ? diff < -0.001 : diff > 0.001;
-    const projStyle = isWorse ? 'color:var(--danger);font-weight:600;' : isBetter ? 'color:var(--success);font-weight:600;' : 'font-weight:600;';
-
-    let lyNote = '';
-    if (m.idx === M.UH && r.lyTotalSpend > 0) {
-      lyNote = ' <span title="LY event was activated, so this UH% was artificially suppressed. Real unactivated UH% would have been higher." style="cursor:help;color:var(--warning);font-size:11px;">⚠ suppressed by LY activation</span>';
-    }
-
-    tbody.innerHTML += `<tr>
-      <td class="metric-name">${m.name}</td>
-      <td>${fmtMetric(current, m.fmt)}</td>
-      <td style="${projStyle}">${fmtMetric(projected, m.fmt)}${m.idx === M.UH && r.lyTotalSpend > 0 ? lyNote : ''}</td>
-      <td>${fmtMetric(lyEvent, m.fmt)}${m.idx === M.UH && r.lyTotalSpend > 0 ? ' <span style="font-size:10px;color:var(--warning);">(activated)</span>' : ''}</td>
-    </tr>`;
-  });
-}
-
-function renderHourlyHeatmap(r) {
-  const container = document.getElementById('fcHeatmapContainer');
-  const legendDiv = document.getElementById('fcHeatmapLegend');
-
-  const cpdoEntry = cpdoCache[r.countryCode]?.[r.cityName];
-  if (!cpdoEntry || !cpdoEntry.volProfile) {
-    container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;">Volume profile data not available for this city.</div>';
-    legendDiv.innerHTML = '';
-    return;
-  }
-
-  const tyEventDate = parseDate(r.tyStart);
-  const jsDay = tyEventDate.getDay();
-  const dow = (jsDay + 6) % 7;
-
-  let baselineDayOrders = 0;
-  const baselineHourOrders = {};
-  for (let h = 0; h < 24; h++) {
-    const vol = cpdoEntry.volProfile[`${dow}_${h}`] || 0;
-    baselineHourOrders[h] = vol;
-    baselineDayOrders += vol;
-  }
-
-  const predDailyOrders = r.predictedDailyOrders || 0;
-  const demandMultiplier = baselineDayOrders > 0 ? predDailyOrders / baselineDayOrders : 1;
-  const predUHOverall = r.predictedUH || 0;
-  const blocks = r.activatedBlocks || [];
+function renderDecisionCard(r, targetCard, targetContent) {
+  const card = targetCard || document.getElementById('decisionCard');
+  const threshold = parseInt(localStorage.getItem('activationThreshold') || '500');
+  const dailySpend = r.tyEventDays > 0 ? r.predictedTotal / r.tyEventDays : r.predictedTotal;
   const lyWasActivated = (r.lyTotalSpend || 0) > 0;
 
-  const flaggedHours = new Set();
-  blocks.forEach(b => { for (let h = b.from; h < b.to; h++) flaggedHours.add(h); });
+  const opHours = r.hourlyForecast ? r.hourlyForecast.filter(h => h.hr >= OPERATING_HOURS_START && h.hr < OPERATING_HOURS_END) : [];
+  const peakUH = opHours.length > 0 ? Math.max(...opHours.map(h => h.predictedUH)) : 0;
+  const flaggedHours = opHours.filter(h => h.predictedUH > 0.07).length;
 
-  const hourData = [];
-  let maxHourUH = 0;
-
-  for (let h = 0; h < 24; h++) {
-    const baseOrders = baselineHourOrders[h];
-    const predOrders = Math.round(baseOrders * demandMultiplier);
-    const fraction = baselineDayOrders > 0 ? baseOrders / baselineDayOrders : (1 / 24);
-    const relativeIntensity = fraction / (1 / 24);
-    const hourUH = predUHOverall * relativeIntensity;
-    if (hourUH > maxHourUH) maxHourUH = hourUH;
-    const isFlagged = flaggedHours.has(h);
-    const cpdo = cpdoEntry.cpdoGrid?.[`${dow}_${h}`] ?? cpdoEntry.avgCpdo;
-
-    hourData.push({
-      hr: h, baseOrders, predOrders, fraction, relativeIntensity,
-      hourUH, isFlagged, cpdo,
-    });
+  let decision, decClass, decColor;
+  if (peakUH >= 0.14 || dailySpend >= threshold) {
+    decision = 'ACTIVATE';
+    decClass = 'dec-activate';
+    decColor = '#dc3545';
+  } else if (peakUH >= 0.07 || dailySpend >= threshold * 0.5 || lyWasActivated) {
+    decision = 'CONSIDER ACTIVATION';
+    decClass = 'dec-consider';
+    decColor = '#fd7e14';
+  } else if (flaggedHours === 0 && r.predictedTotal <= 0 && !lyWasActivated) {
+    decision = 'NO ACTIVATION NEEDED';
+    decClass = 'dec-no-action';
+    decColor = '#28a745';
+  } else {
+    decision = 'NO ACTIVATION NEEDED';
+    decClass = 'dec-no-action';
+    decColor = '#28a745';
   }
 
-  const uhCeil = Math.max(maxHourUH, 0.07);
+  card.className = 'card ' + decClass;
 
-  function uhColor(uh) {
-    const t = Math.min(uh / uhCeil, 1);
-    if (t <= 0) return '#ffffff';
-    if (t <= 0.33) return lerpColor('#ffffff', '#fee0d2', t / 0.33);
-    if (t <= 0.66) return lerpColor('#fee0d2', '#fc9272', (t - 0.33) / 0.33);
-    return lerpColor('#fc9272', '#de2d26', (t - 0.66) / 0.34);
+  const peakResidualPct = r.peakResidualUH ? (r.peakResidualUH * 100).toFixed(1) + '%' : 'N/A';
+  const severity = r.peakResidualUH ? residualToRating(r.peakResidualUH) : '—';
+
+  let reason = '';
+  if (decision === 'ACTIVATE') {
+    const reasons = [];
+    if (peakUH >= 0.14) reasons.push(`Peak UH% ${(peakUH*100).toFixed(0)}% exceeds 14%`);
+    if (dailySpend >= threshold) reasons.push(`€${Math.round(dailySpend)}/day exceeds threshold`);
+    reason = reasons.join(' and ') || 'High predicted impact';
+  } else if (decision === 'CONSIDER ACTIVATION') {
+    if (peakUH >= 0.07) reason = `Peak UH% ${(peakUH*100).toFixed(0)}% exceeds 7% — activation may help`;
+    else if (lyWasActivated) reason = `LY was activated (€${Math.round(r.lyTotalSpend)} spent) — review if still needed`;
+    else reason = `€${Math.round(dailySpend)}/day near threshold`;
+  } else {
+    reason = 'Hourly counterfactual model shows negligible event impact on UH%';
   }
 
-  function lerpColor(a, b, t) {
-    const ar = parseInt(a.slice(1,3),16), ag = parseInt(a.slice(3,5),16), ab = parseInt(a.slice(5,7),16);
-    const br = parseInt(b.slice(1,3),16), bg = parseInt(b.slice(3,5),16), bb = parseInt(b.slice(5,7),16);
-    const rr = Math.round(ar + (br - ar) * t), rg = Math.round(ag + (bg - ag) * t), rb = Math.round(ab + (bb - ab) * t);
-    return `#${rr.toString(16).padStart(2,'0')}${rg.toString(16).padStart(2,'0')}${rb.toString(16).padStart(2,'0')}`;
-  }
-
-  function textColor(bg) {
-    const rv = parseInt(bg.slice(1,3),16), gv = parseInt(bg.slice(3,5),16), bv = parseInt(bg.slice(5,7),16);
-    return (rv * 0.299 + gv * 0.587 + bv * 0.114) > 160 ? '#1a1a2e' : '#ffffff';
-  }
-
-  function buildRow(hours) {
-    return hours.map(d => {
-      const bg = uhColor(d.hourUH);
-      const fg = textColor(bg);
-      const classes = ['heatmap-cell'];
-      if (d.isFlagged) classes.push('hm-flagged');
-
-      const tooltip = [
-        `Hour: ${String(d.hr).padStart(2,'0')}:00\u2013${String(d.hr+1).padStart(2,'0')}:00`,
-        `Predicted UH%: ${(d.hourUH * 100).toFixed(1)}%`,
-        `Predicted Orders: ${d.predOrders}`,
-        `Baseline Orders: ${Math.round(d.baseOrders)}`,
-        `Demand vs Baseline: ${d.relativeIntensity.toFixed(2)}x avg hour`,
-        `Event Demand Multiplier: ${demandMultiplier.toFixed(2)}x`,
-        `CPDO: \u20AC${d.cpdo.toFixed(2)}`,
-        d.isFlagged ? '\u26A0 Activation recommended' : '',
-      ].filter(Boolean).join('\n');
-
-      const flagIcon = d.isFlagged ? '<span class="hm-flag" title="Activation recommended">\u26A0</span>' : '';
-
-      return `<td><div class="${classes.join(' ')}" style="background:${bg};color:${fg};" title="${tooltip.replace(/"/g,'&quot;')}">
-        ${flagIcon}
-        <span class="hm-hour">${String(d.hr).padStart(2,'0')}</span>
-        <span class="hm-uh">${(d.hourUH * 100).toFixed(1)}%</span>
-        <span class="hm-orders">${d.predOrders}</span>
-      </div></td>`;
+  let peakHoursHtml = '';
+  if (r.peakHours && r.peakHours.length > 0 && decision !== 'NO ACTIVATION NEEDED') {
+    const costByHr = {};
+    if (r.spendBreakdown?.flaggedHours) {
+      r.spendBreakdown.flaggedHours.forEach(fh => { costByHr[fh.hr] = fh.cost || 0; });
+    }
+    const blockRows = r.peakHours.map(b => {
+      let blockCost = 0;
+      for (let h = b.from; h < b.to; h++) blockCost += (costByHr[h] || 0);
+      const totalCost = blockCost * (r.tyEventDays || 1);
+      const boost = getBoostFromUH(b.maxUH);
+      const boostPct = (boost * 100).toFixed(0);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;${b !== r.peakHours[r.peakHours.length-1] ? 'border-bottom:1px solid var(--border);' : ''}">
+        <span><strong>${String(b.from).padStart(2,'0')}:00–${String(b.to).padStart(2,'0')}:00</strong> <span style="opacity:.7;font-size:12px;">(peak ${(b.maxUH*100).toFixed(0)}% UH, ${boostPct}% boost)</span></span>
+        <span style="font-weight:600;color:var(--danger);">${fmtEur(totalCost)}</span>
+      </div>`;
     }).join('');
+    peakHoursHtml = `<div class="dec-hours">
+      <div class="dec-hours-title">Recommended Activation Hours</div>
+      ${blockRows}
+    </div>`;
   }
 
-  const topRow = hourData.slice(0, 12);
-  const botRow = hourData.slice(12, 24);
-  const hdrTop = Array.from({length: 12}, (_, i) => `<th>${String(i).padStart(2,'0')}</th>`).join('');
-  const hdrBot = Array.from({length: 12}, (_, i) => `<th>${String(i+12).padStart(2,'0')}</th>`).join('');
+  (targetContent || document.getElementById('decisionContent')).innerHTML = `
+    <div class="dec-header"><div class="dec-title">Activation Decision</div></div>
+    <div class="dec-verdict" style="color:${decColor};">${decision}</div>
+    <div class="dec-reason">${reason}</div>
+    <div class="dec-grid">
+      <div class="dec-metric">
+        <div class="dec-metric-label">Peak UH% Residual</div>
+        <div class="dec-metric-value">+${peakResidualPct} <span style="font-size:11px;opacity:.7">(${severity})</span></div>
+        <div class="dec-metric-source">Hourly counterfactual model</div>
+      </div>
+      <div class="dec-metric">
+        <div class="dec-metric-label">Predicted Spend</div>
+        <div class="dec-metric-value">${fmtEur(r.predictedTotal)}</div>
+        <div class="dec-metric-source">${r.tyEventDays} day${r.tyEventDays > 1 ? 's' : ''} (€${Math.round(dailySpend)}/day)</div>
+      </div>
+    </div>
+    ${peakHoursHtml}
+  `;
+}
+
+function updateThreshold(val) {
+  localStorage.setItem('activationThreshold', val);
+  if (fcLastResults) renderDecisionCard(fcLastResults);
+}
+
+function renderLYComparison(r) {
+  const card = document.getElementById('lyComparisonCard');
+  const lyDays = r.lyEvent ? (r.lyEvent[M.NUM_DAYS] || 1) : 1;
+  const lyDailyOrders = r.lyEvent ? Math.round(ratio(r.lyEvent[M.TOTAL_ORDERS], lyDays, 0)) : 0;
+  const lyUH = r.lyEvent ? (r.lyEvent[M.UH] || 0) * 100 : 0;
+  const lyADT = r.lyEvent ? (r.lyEvent[M.ADT] || 0) : 0;
+  const lyHQDR = r.lyEvent ? (r.lyEvent[M.HQDR] || 0) * 100 : 0;
+  const wasActivated = (r.lyTotalSpend || 0) > 0;
+
+  let html = `<div class="ly-comparison-grid">
+    <div class="ly-stat">
+      <div class="ly-stat-label">Activation Spend</div>
+      <div class="ly-stat-value ${wasActivated ? 'ly-activated' : ''}">${wasActivated ? fmtEur(r.lyTotalSpend) : '€0 (not activated)'}</div>
+    </div>
+    <div class="ly-stat">
+      <div class="ly-stat-label">UH% (raw, with activation)</div>
+      <div class="ly-stat-value">${lyUH.toFixed(1)}%</div>
+      <div class="ly-stat-detail">${wasActivated ? 'Suppressed by activation — true impact higher' : 'No activation applied'}</div>
+    </div>
+    <div class="ly-stat">
+      <div class="ly-stat-label">Daily Orders</div>
+      <div class="ly-stat-value">${lyDailyOrders.toLocaleString()}</div>
+    </div>
+    <div class="ly-stat">
+      <div class="ly-stat-label">ADT / HQDR</div>
+      <div class="ly-stat-value">${lyADT.toFixed(1)} min / ${lyHQDR.toFixed(1)}%</div>
+    </div>
+  </div>
+  <div class="ly-dates">${dateRangeLabel(r.lyStart, r.lyEnd)} (${lyDays} day${lyDays > 1 ? 's' : ''})</div>`;
+
+  if (wasActivated) {
+    html += `<div class="ly-activation-note">⚠ LY had activation — counterfactual model already corrects for this using CPIH. The residuals shown above reflect the true unmitigated event demand.</div>`;
+  }
+
+  document.getElementById('lyComparisonContent').innerHTML = html;
+}
+
+function renderHourlyHeatmap(r, targetContainer) {
+  const container = targetContainer || document.getElementById('fcHeatmapContainer');
+  const hourlyForecast = r.hourlyForecast;
+
+  if (!hourlyForecast || hourlyForecast.length !== 24) {
+    container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;">No hourly data available — counterfactual model could not run.</div>';
+    return;
+  }
+
+  const peakHourSet = new Set();
+  (r.peakHours || []).forEach(b => { for (let h = b.from; h < b.to; h++) peakHourSet.add(h); });
+
+  const maxUH = Math.max(...hourlyForecast.map(h => h.predictedUH), 0.05);
+  const uhCeil = Math.max(maxUH * 1.15, 0.08);
+  const maxADT = Math.max(...hourlyForecast.map(h => h.predictedADT), 1);
+
+  function uhBarColor(uh) {
+    if (uh >= 0.2201) return '#dc3545';
+    if (uh >= 0.1401) return '#e8590c';
+    if (uh >= 0.07)   return '#fd7e14';
+    if (uh >= 0.03)   return '#fcc419';
+    return '#51cf66';
+  }
+
+  function adtCellColor(adt) {
+    if (adt <= 0) return 'transparent';
+    if (adt >= 45) return 'rgba(220,53,69,0.2)';
+    if (adt >= 35) return 'rgba(232,89,12,0.15)';
+    if (adt >= 30) return 'rgba(253,126,20,0.12)';
+    return 'rgba(81,207,102,0.1)';
+  }
+
+  function hqdrCellColor(hqdr) {
+    if (hqdr <= 0) return 'transparent';
+    if (hqdr < 0.85) return 'rgba(220,53,69,0.2)';
+    if (hqdr < 0.90) return 'rgba(253,126,20,0.12)';
+    return 'rgba(81,207,102,0.1)';
+  }
+
+  const thresholdPct = Math.min((0.07 / uhCeil) * 100, 100);
+
+  let barsHtml = '';
+  let gridHourCells = '', gridUHCells = '', gridOrderCells = '', gridADTCells = '', gridHQDRCells = '', gridBoostCells = '';
+
+  for (const h of hourlyForecast) {
+    const heightPct = Math.max((h.predictedUH / uhCeil) * 100, 1);
+    const bg = uhBarColor(h.predictedUH);
+    const boost = getBoostFromUH(h.predictedUH);
+    const isFlagged = peakHourSet.has(h.hr);
+    const flagCls = isFlagged ? ' tl-flagged' : '';
+
+    const tip = [
+      `${String(h.hr).padStart(2,'0')}:00`,
+      `UH: ${(h.predictedUH*100).toFixed(1)}% (base ${(h.baselineUH*100).toFixed(1)}% + ${(h.residualUH*100).toFixed(1)}%)`,
+      `Orders: ~${Math.round(h.orders)} (base ${Math.round(h.baselineOrders || 0)} ${h.residualOrders >= 0 ? '+' : ''}${Math.round(h.residualOrders || 0)})`,
+      `ADT: ${h.predictedADT.toFixed(1)} min (base ${h.baselineADT.toFixed(1)} + ${h.residualADT.toFixed(1)})`,
+      `HQDR: ${(h.predictedHQDR*100).toFixed(1)}% (base ${(h.baselineHQDR*100).toFixed(1)}% ${(h.residualHQDR*100).toFixed(1)}pp)`,
+      `Boost: ${boost > 0 ? (boost*100).toFixed(0)+'%' : 'none'}`,
+    ].join('\n');
+
+    const inBarLabel = h.predictedUH >= 0.03 && heightPct > 20
+      ? `<span class="tl-bar-label">${(h.predictedUH*100).toFixed(0)}%</span>` : '';
+
+    barsHtml += `<div class="tl-bar-col">
+      <div class="tl-bar${flagCls}" style="height:${heightPct}%;background:${bg};" title="${tip}">${inBarLabel}</div>
+    </div>`;
+
+    const hrLabel = String(h.hr).padStart(2, '0');
+    const uhVal = (h.predictedUH * 100).toFixed(0);
+    const adtVal = h.predictedADT > 0 ? h.predictedADT.toFixed(0) : '-';
+    const hqdrVal = h.predictedHQDR > 0 ? (h.predictedHQDR * 100).toFixed(0) : '-';
+    const ordersVal = Math.round(h.orders);
+    const boostVal = boost > 0 ? (boost * 100).toFixed(0) + '%' : '-';
+
+    gridHourCells += `<div class="tl-grid-col"><div class="tl-grid-cell tl-hdr">${hrLabel}</div></div>`;
+    gridUHCells += `<div class="tl-grid-col"><div class="tl-grid-cell tl-metric" style="background:${uhBarColor(h.predictedUH)}20;color:${uhBarColor(h.predictedUH)};">${uhVal}%</div></div>`;
+    gridOrderCells += `<div class="tl-grid-col"><div class="tl-grid-cell" style="color:var(--text-secondary);">${ordersVal}</div></div>`;
+    gridADTCells += `<div class="tl-grid-col"><div class="tl-grid-cell tl-metric" style="background:${adtCellColor(h.predictedADT)};">${adtVal}</div></div>`;
+    gridHQDRCells += `<div class="tl-grid-col"><div class="tl-grid-cell tl-metric" style="background:${hqdrCellColor(h.predictedHQDR)};">${hqdrVal}%</div></div>`;
+    gridBoostCells += `<div class="tl-grid-col"><div class="tl-grid-cell" style="font-weight:600;color:${boost > 0 ? uhBarColor(h.predictedUH) : 'var(--text-secondary)'};">${boostVal}</div></div>`;
+  }
+
+  const peakHour = hourlyForecast.reduce((a, b) => a.predictedUH > b.predictedUH ? a : b);
+  const flaggedCount = hourlyForecast.filter(h => peakHourSet.has(h.hr)).length;
+  const peakBlocks = (r.peakHours || []).map(b =>
+    `${String(b.from).padStart(2,'0')}:00–${String(b.to).padStart(2,'0')}:00`
+  ).join(', ') || 'none';
+  const confLabel = r.modelConfidence === 'high' ? 'High confidence' : r.modelConfidence === 'medium' ? 'Medium confidence' : 'Low confidence (sparse data)';
 
   container.innerHTML = `
-    <table class="heatmap-table">
-      <thead><tr><th class="heatmap-row-label">Night/Morning</th>${hdrTop}</tr></thead>
-      <tbody><tr><td class="heatmap-row-label">00\u201311</td>${buildRow(topRow)}</tr></tbody>
-    </table>
-    <table class="heatmap-table" style="margin-top:4px;">
-      <thead><tr><th class="heatmap-row-label">Afternoon/Eve</th>${hdrBot}</tr></thead>
-      <tbody><tr><td class="heatmap-row-label">12\u201323</td>${buildRow(botRow)}</tr></tbody>
-    </table>
-  `;
-
-  const flaggedCount = hourData.filter(d => d.isFlagged).length;
-  const peakHour = hourData.reduce((a, b) => a.hourUH > b.hourUH ? a : b);
-  const totalPredOrders = hourData.reduce((s, d) => s + d.predOrders, 0);
-
-  legendDiv.innerHTML = `
-    <div class="heatmap-legend">
-      <div class="heatmap-legend-item"><div class="heatmap-gradient-bar"></div> Predicted Hourly UH%</div>
-      <div class="heatmap-legend-item"><div class="heatmap-legend-swatch" style="background:#fff;box-shadow:inset 0 0 0 2px var(--danger);"></div> Activation Flagged (${flaggedCount}h)</div>
+    <div class="tl-chart">
+      <div class="tl-threshold-line" style="bottom:${thresholdPct}%;position:absolute;left:40px;right:0;">
+        <span class="tl-threshold-label">7% UH</span>
+      </div>
+      <div style="display:flex;">
+        <div class="tl-row-label"><span style="visibility:hidden;">.</span></div>
+        <div class="tl-wrapper" style="flex:1;">${barsHtml}</div>
+      </div>
     </div>
-    <div class="heatmap-detail-row">
-      <div class="heatmap-detail-stat">Peak: <strong>${String(peakHour.hr).padStart(2,'0')}:00 \u2014 ${(peakHour.hourUH * 100).toFixed(1)}% UH</strong></div>
-      <div class="heatmap-detail-stat">Overall Predicted UH%: <strong>${(predUHOverall * 100).toFixed(1)}%</strong></div>
-      <div class="heatmap-detail-stat">Predicted Orders: <strong>${totalPredOrders.toLocaleString()}</strong></div>
-      <div class="heatmap-detail-stat">Baseline Orders (${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][dow]}): <strong>${Math.round(baselineDayOrders).toLocaleString()}</strong></div>
-      <div class="heatmap-detail-stat">Demand Multiplier: <strong>${demandMultiplier.toFixed(2)}x</strong></div>
+
+    <div style="display:flex;">
+      <div class="tl-row-label"><span class="tl-rl-hdr">Hour</span></div>
+      <div class="tl-grid" style="flex:1;">${gridHourCells}</div>
     </div>
-    ${lyWasActivated ? `<div style="margin-top:8px;font-size:11px;color:var(--warning);"><strong>Note:</strong> LY event had activation spend (\u20AC${Math.round(r.lyTotalSpend).toLocaleString()}). Predicted UH% may underestimate real demand pressure.</div>` : ''}
+    <div style="display:flex;">
+      <div class="tl-row-label"><span>UH%</span></div>
+      <div class="tl-grid" style="flex:1;">${gridUHCells}</div>
+    </div>
+    <div style="display:flex;">
+      <div class="tl-row-label"><span>Orders</span></div>
+      <div class="tl-grid" style="flex:1;">${gridOrderCells}</div>
+    </div>
+    <div style="display:flex;">
+      <div class="tl-row-label"><span>ADT</span></div>
+      <div class="tl-grid" style="flex:1;">${gridADTCells}</div>
+    </div>
+    <div style="display:flex;">
+      <div class="tl-row-label"><span>HQDR</span></div>
+      <div class="tl-grid" style="flex:1;">${gridHQDRCells}</div>
+    </div>
+    <div style="display:flex;">
+      <div class="tl-row-label"><span>Boost</span></div>
+      <div class="tl-grid" style="flex:1;">${gridBoostCells}</div>
+    </div>
+
+    <div class="tl-legend">
+      <div class="tl-legend-item"><div class="tl-legend-swatch" style="background:#51cf66;"></div> &lt;7% UH</div>
+      <div class="tl-legend-item"><div class="tl-legend-swatch" style="background:#fd7e14;"></div> 7–14% (20%)</div>
+      <div class="tl-legend-item"><div class="tl-legend-swatch" style="background:#e8590c;"></div> 14–22% (30%)</div>
+      <div class="tl-legend-item"><div class="tl-legend-swatch" style="background:#dc3545;"></div> &gt;22% (40%)</div>
+      <span style="margin-left:auto;font-size:11px;color:var(--text-secondary);">${confLabel}</span>
+    </div>
+    <div class="tl-summary">
+      Peak: <strong>${String(peakHour.hr).padStart(2,'0')}:00 — ${(peakHour.predictedUH*100).toFixed(1)}% UH</strong>
+      &nbsp;|&nbsp; Flagged: <strong>${flaggedCount}h</strong>
+      &nbsp;|&nbsp; Window: <strong>${peakBlocks}</strong>
+      ${r.lyTotalSpend > 0 ? `<br><span style="color:var(--warning);font-size:11px;">LY was activated — counterfactual model corrects for this</span>` : ''}
+    </div>
   `;
 }
 
-function renderTimeframeRecs(r) {
-  const container = document.getElementById('fcTimeframeRecs');
-  const card = document.getElementById('fcTimeframeCard');
-  const blocks = r.activatedBlocks || [];
+function renderDetail(r) {
+  const content = document.getElementById('detailContent');
 
-  if (blocks.length === 0 && r.boostPct === 0) {
-    container.innerHTML = '<div class="tf-rec-none">\u2713 No timeframes predicted to exceed 7% UH \u2014 activation likely not needed</div>';
-    return;
-  }
+  let html = `<h4 style="margin:0 0 8px;">Methodology</h4>
+  <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">
+    Counterfactual approach extended to city-hour level. For each hour, a weighted least-squares baseline is fitted on ±${WINDOW_WEEKS}
+    same-weekday comparison days. The residual = event-day metric minus baseline. When predicted UH% exceeds 7%, activation cost is
+    estimated as <strong>predicted orders × CPDO × boost%</strong>, where boost tiers are 20% (&ge;7%), 30% (&ge;14%), 40% (&ge;22%).
+  </p>
 
-  if (blocks.length === 0) {
-    container.innerHTML = '<div class="tf-rec-none" style="color:var(--warning);">No specific hours exceeded 7% UH last year (activation suppressed it). Costs estimated using Dinner 17-20 as default.</div>';
-    return;
-  }
+  <table class="fc-metrics-table">
+    <thead><tr><th>Metric</th><th>Value</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Peak hourly UH% residual</td><td>+${(r.peakResidualUH*100).toFixed(1)}%</td><td>Max across 24h from counterfactual fit</td></tr>
+      <tr><td>TY baseline daily UH%</td><td>${((r.tyBaselineUH || 0)*100).toFixed(1)}%</td><td>Avg of ${r.tyBaselineWeeks || 3} recent same-weekday</td></tr>
+      <tr><td>Avg CPDO</td><td>€${(r.spendBreakdown?.avgCpdo || 0).toFixed(2)}</td><td>City CPDO grid for this day-of-week</td></tr>
+      <tr><td>Model confidence</td><td>${r.modelConfidence || '—'}</td><td>${r.comparisonPointsUsed || '?'} comparison days in ±${WINDOW_WEEKS}w window</td></tr>
+    </tbody>
+  </table>`;
 
-  let html = `<div class="tf-rec-grid">`;
-  blocks.forEach(rec => {
-    const sevClass = rec.severity ? `tf-sev-${rec.severity}` : 'tf-sev-moderate';
-    const uhInfo = rec.maxUH ? `<div class="tf-rec-uh">Peak UH: <strong style="color:var(--danger);">${(rec.maxUH * 100).toFixed(1)}%</strong> (avg ${(rec.avgUH * 100).toFixed(1)}%)</div>` : '';
-    const fromLY = rec.fromLYSpend ? '<div style="font-size:10px;color:var(--warning);margin-top:2px;">Based on LY activation</div>' : '';
-    const actNote = rec.lyWasActivated ? '<div style="font-size:10px;color:var(--blue);margin-top:2px;">LY event had activation spend</div>' : '';
-    html += `
-      <div class="tf-rec-block">
-        ${rec.severity ? `<span class="tf-rec-severity ${sevClass}">${rec.severity}</span>` : ''}
-        <div class="tf-rec-time">${String(rec.from).padStart(2,'0')}:00\u2013${String(rec.to).padStart(2,'0')}:00</div>
-        <div class="tf-rec-label">${rec.label}</div>
-        ${uhInfo}
-        <div class="tf-rec-cost">${fmtEur(rec.cost)}</div>
-        <div class="tf-rec-orders">${Math.round(rec.orders).toLocaleString()} orders \u00D7 ${(r.boostPct * 100).toFixed(0)}% boost</div>
-        ${fromLY}${actNote}
-      </div>`;
-  });
-  html += `</div>`;
-
-  if (blocks.length > 1) {
-    const totalCost = blocks.reduce((s, b) => s + b.cost, 0);
-    html += `<div style="margin-top:12px;font-size:13px;color:var(--text-secondary);">
-      Combined cost across all detected timeframes: <strong style="color:var(--blue);">${fmtEur(totalCost)}</strong>
+  if (r.spendBreakdown && r.spendBreakdown.flaggedHours.length > 0) {
+    html += `<h4 style="margin:16px 0 8px;">Spend Breakdown by Hour</h4>
+    <table class="fc-metrics-table">
+      <thead><tr><th>Hour</th><th>Pred. UH%</th><th>Boost</th><th>Orders</th><th>CPDO</th><th>Est. Cost</th></tr></thead>
+      <tbody>`;
+    r.spendBreakdown.flaggedHours.forEach(fh => {
+      html += `<tr>
+        <td>${String(fh.hr).padStart(2,'0')}:00</td>
+        <td>${(fh.predictedUH*100).toFixed(1)}%</td>
+        <td>${((fh.boost || 0)*100).toFixed(0)}%</td>
+        <td>${Math.round(fh.orders || 0)}</td>
+        <td>€${(fh.cpdo || 0).toFixed(2)}</td>
+        <td>${fmtEur(fh.cost)}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>
+    <div style="margin-top:4px;font-size:12px;color:var(--text-secondary);">
+      Total: ${fmtEur(r.spendBreakdown.totalSpend)} / day.
+      Formula per hour: orders × CPDO × boost%
     </div>`;
   }
 
-  container.innerHTML = html;
-}
+  // LY comparison summary
+  html += `<h4 style="margin:16px 0 8px;">LY Event Reference</h4>
+  <table class="fc-metrics-table">
+    <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>LY event dates</td><td>${dateRangeLabel(r.lyStart, r.lyEnd)}</td></tr>
+      <tr><td>LY activation spend</td><td>${r.lyTotalSpend > 0 ? fmtEur(r.lyTotalSpend) : '€0 (not activated)'}</td></tr>
+      <tr><td>TY event dates</td><td>${dateRangeLabel(r.tyStart, r.tyEnd)}</td></tr>
+      <tr><td>DOW shift</td><td>${r.lyDow || '?'} → ${r.tyDow || '?'}</td></tr>
+    </tbody>
+  </table>`;
 
-function renderCostForecast(r) {
-  const costDiv = document.getElementById('fcCostSummary');
-  const boostLabel = getBoostLabel(r.boostPct, r.boostSource, r.lyEffectiveBoost);
-  const blocks = r.activatedBlocks || [];
-  const tfSummary = blocks.length > 0 ? blocks.map(b => `${String(b.from).padStart(2,'0')}-${String(b.to).padStart(2,'0')}`).join(', ') : 'None';
-
-  costDiv.innerHTML = `
-    <div class="fc-summary-card">
-      <span class="stat-value" style="color:var(--text);">${fmtEur(r.lyTotalSpend)}</span>
-      <span class="stat-label">Last Year Event Spend</span>
-    </div>
-    <div class="fc-summary-card">
-      <span class="stat-value" style="color:var(--blue);">${fmtEur(r.predictedTotal)}</span>
-      <span class="stat-label">Predicted 2026 Spend</span>
-    </div>
-    <div class="fc-summary-card">
-      <span class="stat-value">${Math.round(r.predictedDailyOrders).toLocaleString()}</span>
-      <span class="stat-label">Predicted Daily Orders</span>
-    </div>
-    <div class="fc-summary-card">
-      <span class="stat-value" style="color:${r.boostPct > 0 ? 'var(--danger)' : 'var(--success)'};">${(r.boostPct * 100).toFixed(0)}%</span>
-      <span class="stat-label">Auto Boost</span>
-    </div>
-    <div class="fc-summary-card">
-      <span class="stat-value" style="font-size:16px;">${tfSummary}</span>
-      <span class="stat-label">Detected Timeframes</span>
-    </div>
-  `;
-
-  const optimistic = r.predictedTotal * 0.75;
-  const pessimistic = r.predictedTotal * 1.30;
-  document.getElementById('fcRangeBar').innerHTML = `
-    <div class="fc-range-bar">
-      <div class="fc-range-segment fc-range-optimistic">
-        <div class="fc-range-label">Optimistic</div>
-        <div class="fc-range-value">${fmtEur(optimistic)}</div>
-      </div>
-      <div class="fc-range-segment fc-range-expected">
-        <div class="fc-range-label">Expected</div>
-        <div class="fc-range-value">${fmtEur(r.predictedTotal)}</div>
-      </div>
-      <div class="fc-range-segment fc-range-pessimistic">
-        <div class="fc-range-label">Pessimistic</div>
-        <div class="fc-range-value">${fmtEur(pessimistic)}</div>
-      </div>
-    </div>
-  `;
-
-  const growthPct = ((r.growthFactor - 1) * 100);
-  const dowPct = ((r.dowFactor - 1) * 100);
-
-  function factorColor(pct) {
-    if (Math.abs(pct) < 2) return 'color:var(--text-secondary)';
-    return pct > 0 ? 'color:var(--danger)' : 'color:var(--success)';
-  }
-
-  const lyDowStr = [...new Set(r.dow.lyDayNames)].join(', ');
-  const tyDowStr = [...new Set(r.dow.tyDayNames)].join(', ');
-
-  let formulaTrace = '';
-  if (blocks.length > 0) {
-    const blockDetails = blocks.map(b =>
-      `${b.label} ${String(b.from).padStart(2,'0')}-${String(b.to).padStart(2,'0')}: ${Math.round(b.orders).toLocaleString()} orders \u00D7 \u20AC${b.avgCpdo.toFixed(2)} = ${fmtEur(b.cost)}`
-    ).join(' + ');
-    formulaTrace = `${blockDetails} \u00D7 ${(r.boostPct * 100).toFixed(0)}% boost = <strong>${fmtEur(r.predictedTotal)}</strong>`;
-  } else {
-    formulaTrace = 'No timeframes detected for activation';
-  }
-
-  let methodCard = '';
-  if (r.trajectory) {
-    const t = r.trajectory;
-    const devPct = ((t.deviationFactors.dailyOrders - 1) * 100);
-    methodCard = `
-      <div class="fc-factor">
-        <div class="fc-factor-value">${Math.round(r.predictedDailyOrders).toLocaleString()}</div>
-        <div class="fc-factor-label">Trajectory Prediction</div>
-        <div class="fc-factor-detail">${t.lyMonthCount} LY months, ${t.tyMonthCount} TY actual, dev ${devPct >= 0 ? '+' : ''}${devPct.toFixed(0)}%</div>
-      </div>`;
-  } else {
-    const ebrPct = ((r.eventToBaselineRatio - 1) * 100);
-    methodCard = `
-      <div class="fc-factor">
-        <div class="fc-factor-value" style="${factorColor(ebrPct)}">${r.eventToBaselineRatio.toFixed(2)}x</div>
-        <div class="fc-factor-label">Event/Baseline Ratio</div>
-        <div class="fc-factor-detail">LY event was ${ebrPct >= 0 ? '+' : ''}${ebrPct.toFixed(0)}% vs LY baseline</div>
-      </div>`;
-  }
-
-  document.getElementById('fcFactors').innerHTML = `
-    <div class="fc-factors">
-      ${methodCard}
-      <div class="fc-factor">
-        <div class="fc-factor-value" style="${factorColor(growthPct)}">${Math.round(r.tyBaselineDailyOrders).toLocaleString()}</div>
-        <div class="fc-factor-label">TY Baseline Orders/day</div>
-        <div class="fc-factor-detail">${growthPct >= 0 ? '+' : ''}${growthPct.toFixed(0)}% vs LY same period</div>
-      </div>
-      <div class="fc-factor">
-        <div class="fc-factor-value" style="${factorColor(dowPct)}">${r.dowFactor.toFixed(2)}x</div>
-        <div class="fc-factor-label">DOW Factor</div>
-        <div class="fc-factor-detail">${lyDowStr} \u2192 ${tyDowStr}${r.dow.rawFactor ? ' (raw ' + r.dow.rawFactor.toFixed(2) + 'x, ' + Math.round(r.dow.dampening * 100) + '% weight)' : ''}</div>
-      </div>
-      <div class="fc-factor">
-        <div class="fc-factor-value" style="color:${r.predictedUH > 0.07 ? 'var(--danger)' : 'var(--success)'};">${(r.predictedUH * 100).toFixed(1)}%</div>
-        <div class="fc-factor-label">Predicted UH%</div>
-        <div class="fc-factor-detail">\u2192 ${boostLabel}</div>
-      </div>
-      <div class="fc-factor">
-        <div class="fc-factor-value">\u20AC${r.avgCpdo.toFixed(2)}</div>
-        <div class="fc-factor-label">Avg CPDO</div>
-        <div class="fc-factor-detail">from volume_data.csv</div>
-      </div>
-    </div>
-    <div style="font-size:12px;color:var(--text-secondary);margin-top:-8px;margin-bottom:16px;">
-      ${formulaTrace}
-    </div>
-  `;
-
-  let breakdownHtml = `<div class="fc-breakdown">
-    <div class="fc-breakdown-title">Cost Breakdown (${r.tyEventDays} day${r.tyEventDays > 1 ? 's' : ''})</div>
-    <div class="fc-breakdown-row">
-      <span class="fc-breakdown-label">Daily Orders</span>
-      <span class="fc-breakdown-value">${Math.round(r.predictedDailyOrders).toLocaleString()} total/day (${r.trajectory ? 'trajectory ' + Math.round(r.trajectory.projected.dailyOrders).toLocaleString() : 'TY baseline ' + Math.round(r.tyBaselineDailyOrders).toLocaleString()} \u00D7 ${r.eventToBaselineRatio.toFixed(2)} event spike \u00D7 ${r.dowFactor.toFixed(2)} DOW)</span>
-    </div>`;
-
-  blocks.forEach(b => {
-    breakdownHtml += `
-    <div class="fc-breakdown-row">
-      <span class="fc-breakdown-label">${b.label} (${String(b.from).padStart(2,'0')}-${String(b.to).padStart(2,'0')})</span>
-      <span class="fc-breakdown-value">${Math.round(b.orders).toLocaleString()} orders \u00D7 \u20AC${b.avgCpdo.toFixed(2)} CPDO = ${fmtEur(b.cost)}</span>
-    </div>`;
-  });
-
-  breakdownHtml += `
-    <div class="fc-breakdown-row">
-      <span class="fc-breakdown-label">Boost</span>
-      <span class="fc-breakdown-value">${(r.boostPct * 100).toFixed(0)}% ${r.boostSource === 'ly_spend' ? '(from LY activation)' : '(from predicted UH: ' + (r.predictedUH * 100).toFixed(1) + '%)'}</span>
-    </div>
-    <div class="fc-breakdown-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--border);">
-      <span class="fc-breakdown-label" style="color:var(--text);">Total</span>
-      <span class="fc-breakdown-value" style="color:var(--blue);">${fmtEur(r.predictedTotal)}</span>
-    </div>
-  </div>`;
-  document.getElementById('fcBreakdown').innerHTML = breakdownHtml;
-}
-
-function renderKeyDrivers(r) {
-  const drivers = [];
-
-  if (r.trajectory) {
-    const t = r.trajectory;
-    const devPct = ((t.deviationFactors.dailyOrders - 1) * 100);
-    const trackingDir = devPct > 2 ? 'above' : devPct < -2 ? 'below' : 'in line with';
-    drivers.push({ text: `Seasonal trajectory: tracked ${t.lyMonthCount} LY months, ${t.tyMonthCount} TY months actual. TY is tracking ${trackingDir} LY\u2019s curve${Math.abs(devPct) > 2 ? ' (' + (devPct > 0 ? '+' : '') + devPct.toFixed(0) + '%)' : ''}.`, direction: 'neutral' });
-  }
-
-  const growthPct = (r.growthFactor - 1) * 100;
-  if (Math.abs(growthPct) > 2) {
-    const dir = growthPct > 0 ? 'grew' : 'shrank';
-    drivers.push({ text: `Baseline volume ${dir} ${Math.abs(growthPct).toFixed(0)}% YoY (${Math.round(r.lyBaselineDailyOrders).toLocaleString()} \u2192 ${Math.round(r.tyBaselineDailyOrders).toLocaleString()} daily)`, direction: growthPct > 0 ? 'up' : 'down' });
-  }
-
-  if (r.boostSource === 'ly_spend') {
-    drivers.push({ text: `LY event was activated (\u20AC${fmtEur(r.lyTotalSpend)} spent, ~${(r.lyEffectiveBoost * 100).toFixed(0)}% effective boost) \u2014 ${(r.boostPct * 100).toFixed(0)}% boost carried forward`, direction: 'up' });
-    if (r.predictedUH < 0.07) {
-      drivers.push({ text: `Predicted UH% is ${(r.predictedUH * 100).toFixed(1)}% (appears healthy, but LY's low UH% was a result of the activation spend)`, direction: 'neutral' });
-    }
-  } else if (r.predictedUH >= 0.2201) {
-    drivers.push({ text: `Predicted UH% is ${(r.predictedUH * 100).toFixed(1)}% (severe) \u2014 40% boost auto-applied`, direction: 'up' });
-  } else if (r.predictedUH >= 0.1401) {
-    drivers.push({ text: `Predicted UH% is ${(r.predictedUH * 100).toFixed(1)}% (high) \u2014 30% boost auto-applied`, direction: 'up' });
-  } else if (r.predictedUH >= 0.07) {
-    drivers.push({ text: `Predicted UH% is ${(r.predictedUH * 100).toFixed(1)}% (moderate) \u2014 20% boost auto-applied`, direction: 'up' });
-  } else {
-    drivers.push({ text: `Predicted UH% is ${(r.predictedUH * 100).toFixed(1)}% (healthy) \u2014 no activation needed`, direction: 'down' });
-  }
-
-  const dowPct = (r.dowFactor - 1) * 100;
-  if (Math.abs(dowPct) > 2) {
-    const lyDowStr = [...new Set(r.dow.lyDayNames)].join(', ');
-    const tyDowStr = [...new Set(r.dow.tyDayNames)].join(', ');
-    const impact = dowPct > 0 ? 'higher' : 'lower';
-    drivers.push({ text: `Event shifts from ${lyDowStr} to ${tyDowStr} \u2014 ${impact} demand expected (${Math.abs(dowPct).toFixed(0)}%)`, direction: dowPct > 0 ? 'up' : 'down' });
-  }
-
-  const uhPreEvent = r.lyPreEvent[M.UH] || 0;
-  const uhEvent = r.lyEvent[M.UH] || 0;
-  const spike = (uhEvent - uhPreEvent) * 100;
-  if (spike > 1) {
-    drivers.push({ text: `Last year, this event spiked UH% by ${spike.toFixed(1)}pp above baseline`, direction: 'neutral' });
-  }
-
-  if (r.avgCpdo > 0) {
-    drivers.push({ text: `CPDO for ${r.cityName || r.countryCode}: \u20AC${r.avgCpdo.toFixed(2)} avg (from volume_data.csv)`, direction: 'neutral' });
-  } else {
-    drivers.push({ text: `No CPDO data found for ${r.cityName || r.countryCode} in volume_data.csv \u2014 cost prediction unavailable`, direction: 'neutral' });
-  }
-
-  if (r.lyTotalSpend < 1) {
-    drivers.push({ text: 'No activation/bonus spend was recorded for this event last year', direction: 'neutral' });
-  }
-
-  const driversList = document.getElementById('fcDrivers');
-  driversList.innerHTML = drivers.map(d =>
-    `<li class="fc-driver fc-driver-${d.direction}">${escapeHtml(d.text)}</li>`
-  ).join('');
+  content.innerHTML = html;
 }
 
 // ==================== V2 SQL Builders ====================
@@ -3028,7 +3690,6 @@ const V2 = { CITY: 0, UH: 1, HQDR: 2, ADT: 3, COURIERS: 4, ORDERS: 5, DROPOFFS: 
 
 async function runCountryScan() {
   const countryCode = document.getElementById('fcCountry').value;
-  const cityFilter = document.getElementById('fcCity').value;
   const lyStart = document.getElementById('fcLastYearStart').value;
   const lyEnd = document.getElementById('fcLastYearEnd').value;
   const tyStart = document.getElementById('fcThisYearStart').value;
@@ -3045,181 +3706,114 @@ async function runCountryScan() {
   errBox.classList.add('hidden'); resultsDiv.classList.add('hidden');
   document.getElementById('fcResultsContainer').classList.add('hidden');
 
-  const baselineWeeks = parseInt(document.getElementById('fcBaselineWeeks').value) || 4;
-  const today = new Date();
-  const blEnd = new Date(today); blEnd.setDate(blEnd.getDate() - 1);
-  const blStart = new Date(blEnd); blStart.setDate(blStart.getDate() - (baselineWeeks * 7) + 1);
-  const tyRecentStart = formatDate(blStart);
-  const tyRecentEnd = formatDate(blEnd);
-  const lySameStart = shiftDate(tyRecentStart, -1);
-  const lySameEnd = shiftDate(tyRecentEnd, -1);
-
-  const lyEventStartDate = parseDate(lyStart);
-  const lyPreEndDate = new Date(lyEventStartDate);
-  lyPreEndDate.setDate(lyPreEndDate.getDate() - 1);
-  const lyPreStartDate = new Date(lyPreEndDate);
-  lyPreStartDate.setDate(lyPreStartDate.getDate() - (baselineWeeks * 7) + 1);
-  const lyPreStart = formatDate(lyPreStartDate);
-  const lyPreEnd = formatDate(lyPreEndDate);
-
-  const queries = [
-    { sql: buildCityMetricsSQL(countryCode, cityFilter, lyStart, lyEnd), label: 'LY Event' },
-    { sql: buildCityMetricsSQL(countryCode, cityFilter, tyRecentStart, tyRecentEnd), label: 'TY Recent' },
-    { sql: buildCityMetricsSQL(countryCode, cityFilter, lySameStart, lySameEnd), label: 'LY Same Period' },
-    { sql: buildHourlyUHSQL(countryCode, cityFilter, lyStart, lyEnd), label: 'LY Hourly' },
-    { sql: buildCityDOWSQL(countryCode, cityFilter), label: 'DOW' },
-    { sql: buildCityMetricsSQL(countryCode, cityFilter, lyPreStart, lyPreEnd), label: 'LY Pre-Event' },
-  ];
+  const tyEventStart = parseDate(tyStart);
+  const tyEventEnd = parseDate(tyEnd);
+  const tyEventDays = Math.round((tyEventEnd - tyEventStart) / 86400000) + 1;
+  const tyEventDow = tyEventStart.getDay();
+  const sfDow = tyEventDow === 0 ? 7 : tyEventDow;
 
   try {
-    const [cpdoPromise, ...queryPromises] = [
-      loadCPDO(countryCode),
-      ...queries.map(async q => {
-        const resp = await fetch('/api/query', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sql: q.sql }),
-        });
-        const data = await resp.json();
-        if (!resp.ok || data.error) throw new Error(`${q.label}: ${data.error || 'Query failed'}`);
-        return data;
-      }),
-    ];
-    const [cpdoCities, ...results] = await Promise.all([cpdoPromise, ...queryPromises]);
+    const [martinParams, cpdoCities] = await Promise.all([loadMartinParams(), loadCPDO(countryCode)]);
+    const martinKey = getMartinCountryKey(countryCode, martinParams);
+    const countryParams = martinParams[martinKey] || null;
+    const cpih = countryParams ? countryParams.cpih : 0;
+    const fxRate = getCurrencyRate(countryCode);
 
-    const lyEventRows = results[0].rows || [];
-    const tyRecentRows = results[1].rows || [];
-    const lySameRows = results[2].rows || [];
-    const hourlyRows = results[3].rows || [];
-    const dowRows = results[4].rows || [];
-    const lyPreEventRows = results[5].rows || [];
+    const fleetSQL = `SELECT DISTINCT fleet_name, city FROM courier.fleet_supply_hours WHERE country = '${countryCode}' AND report_time_local >= DATEADD('year', -2, CURRENT_DATE()) GROUP BY fleet_name, city ORDER BY city`;
+    const fleetResp = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: fleetSQL }) });
+    const fleetData = await fleetResp.json();
+    if (fleetData.error) throw new Error('Fleet list: ' + fleetData.error);
+    const fleets = (fleetData.rows || []).map(r => ({ fleetName: r[0], displayName: r[1] }));
 
-    const toMap = (rows) => {
-      const m = {};
-      rows.forEach(r => { m[r[V2.CITY]] = r; });
-      return m;
-    };
-    const lyMap = toMap(lyEventRows);
-    const tyMap = toMap(tyRecentRows);
-    const lySmMap = toMap(lySameRows);
-    const lyPreMap = toMap(lyPreEventRows);
+    if (fleets.length === 0) throw new Error(`No fleets found for ${countryCode}`);
 
-    const hourlyMap = {};
-    hourlyRows.forEach(r => {
-      const city = r[0];
-      if (!hourlyMap[city]) hourlyMap[city] = [];
-      hourlyMap[city].push({ hr: r[1], uh: r[2], orders: r[3] });
-    });
+    const comparisonDates = buildComparisonDates(lyStart, WINDOW_WEEKS);
 
-    const dowMap = {};
-    dowRows.forEach(r => {
-      const city = r[0];
-      if (!dowMap[city]) dowMap[city] = [];
-      dowMap[city].push([r[1], r[2]]);
-    });
-
-    const allCities = new Set([...Object.keys(lyMap), ...Object.keys(tyMap)]);
-    const tyEventStart = parseDate(tyStart);
-    const tyEventEnd = parseDate(tyEnd);
-    const tyEventDays = Math.round((tyEventEnd - tyEventStart) / 86400000) + 1;
-    const tyEventDow = (tyEventStart.getDay() + 6) % 7;
-
+    const BATCH_SIZE = 5;
     const cityResults = [];
+    const scanCityForecasts = {};
 
-    allCities.forEach(city => {
-      const ly = lyMap[city];
-      const ty = tyMap[city];
-      const lySm = lySmMap[city];
-      const lyPre = lyPreMap[city];
+    for (let i = 0; i < fleets.length; i += BATCH_SIZE) {
+      const batch = fleets.slice(i, i + BATCH_SIZE);
+      const batchResults = await Promise.all(batch.map(async ({ fleetName, displayName }) => {
+        try {
+          const panelSQL = buildHourlyPanelSQL(countryCode, displayName, comparisonDates, fleetName);
+          const tyBaselineSQL = buildTYBaselineSQL(countryCode, displayName, tyStart, 3, fleetName);
+          const [panelResult, tyBaselineResult] = await Promise.all([
+            fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: panelSQL }) }).then(r => r.json()),
+            fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: tyBaselineSQL }) }).then(r => r.json()),
+          ]);
 
-      const lyUH = ly ? (ly[V2.UH] || 0) : 0;
-      const lyActSpend = ly ? Math.abs(ly[V2.ACT] || 0) : 0;
-      const lyBonusSpend = ly ? Math.abs(ly[V2.BONUS] || 0) : 0;
-      const lyTotalSpend = lyActSpend + lyBonusSpend;
-      const lyOrders = ly ? (ly[V2.ORDERS] || 0) : 0;
-      const lyDays = ly ? (ly[V2.DAYS] || 1) : 1;
-      const lyDailyOrders = lyOrders / lyDays;
+          const panelRows = panelResult.rows || [];
+          const tyBaselineRows = tyBaselineResult.rows || [];
+          if (panelRows.length === 0 && tyBaselineRows.length === 0) return null;
 
-      const hadLYIssue = lyUH > 0.07 || lyTotalSpend > 0;
+          const { hourly: lyResiduals, overallConfidence } = fitHourlyBaseline(panelRows, comparisonDates, cpih, fxRate);
+          const tyBaseline = computeTYBaseline(tyBaselineRows);
+          const hourlyForecast = forecastHourly(tyBaseline, lyResiduals);
 
-      const tyUH = ty ? (ty[V2.UH] || 0) : 0;
-      const tyOrders = ty ? (ty[V2.ORDERS] || 0) : 0;
-      const tyDays = ty ? (ty[V2.DAYS] || 1) : 1;
-      const tyDailyOrders = tyOrders / tyDays;
+          const cpdoEntry = cpdoCities ? cpdoCities[displayName] : null;
+          const spendBreakdown = estimateHourlySpend(hourlyForecast, cpdoEntry, sfDow);
+          const predictedTotal = spendBreakdown.totalSpend * tyEventDays;
 
-      const lySmOrders = lySm ? (lySm[V2.ORDERS] || 0) : 0;
-      const lySmDays = lySm ? (lySm[V2.DAYS] || 1) : 1;
-      const lySmDailyOrders = lySmOrders / lySmDays;
-      const lySmUH = lySm ? (lySm[V2.UH] || 0) : 0;
+          // Extract LY event-day actual spend from panel rows (convert local currency to EUR)
+          const eventDateIso = comparisonDates.find(d => d.isEvent)?.iso || '';
+          let lyActSpend = 0, lyBonusSpend = 0;
+          for (const row of panelRows) {
+            const rowDt = typeof row[0] === 'string' ? row[0].slice(0, 10) : String(row[0]).slice(0, 10);
+            if (rowDt === eventDateIso) {
+              lyActSpend += Number(row[9]) || 0;
+              lyBonusSpend += Number(row[10]) || 0;
+            }
+          }
+          lyActSpend = lyActSpend / fxRate;
+          lyBonusSpend = lyBonusSpend / fxRate;
+          const lyTotalSpend = lyActSpend + lyBonusSpend;
 
-      const growthFactor = lySmDailyOrders > 0 ? tyDailyOrders / lySmDailyOrders : 1;
-      const eventToBaselineRatio = lySmDailyOrders > 0 ? lyDailyOrders / lySmDailyOrders : 1;
+          const peakResidualUH = Math.max(...lyResiduals.map(h => h.residualUH));
+          const opHoursFc = hourlyForecast.filter(h => h.hr >= OPERATING_HOURS_START && h.hr < OPERATING_HOURS_END);
+          const peakUH = opHoursFc.length > 0 ? Math.max(...opHoursFc.map(h => h.predictedUH)) : 0;
+          const flagged = opHoursFc.filter(h => h.predictedUH > 0.07);
+          const peakHours = groupConsecutiveHours(flagged.map(h => ({ hour: h.hr, hourUH: h.predictedUH })));
+          const peakBlocks = peakHours.map(b => `${String(b.from).padStart(2,'0')}–${String(b.to).padStart(2,'0')}`).join(', ') || '-';
+          const boost = getBoostFromUH(peakUH);
 
-      const cityDow = dowMap[city] || [];
-      const dow = computeDOWFactor(cityDow, lyStart, lyEnd, tyStart, tyEnd);
-      const dowFactor = dow.factor;
+          const fullResult = {
+            countryCode, cityName: displayName, tyStart, tyEnd, lyStart, lyEnd,
+            tyEventDays, hourlyForecast, lyResiduals, tyBaseline,
+            peakResidualUH,
+            peakResidualADT: Math.max(...lyResiduals.map(h => h.residualADT)),
+            peakResidualHQDR: Math.min(...lyResiduals.map(h => h.residualHQDR)),
+            tyBaselineUH: tyBaseline.reduce((s, h) => s + h.uh, 0) / 24,
+            predictedTotal, spendBreakdown, countryParams, peakHours,
+            modelConfidence: overallConfidence,
+            comparisonPointsUsed: Math.round(lyResiduals.reduce((s, h) => s + h.nonEventCount, 0) / 24),
+            tyBaselineWeeks: 3, lyTotalSpend, lyActSpend, lyBonusSpend,
+          };
 
-      const predictedDailyOrders = tyDailyOrders * eventToBaselineRatio * dowFactor;
+          scanCityForecasts[displayName] = fullResult;
 
-      const uhRatio = lySmUH > 0 ? tyUH / lySmUH : 1;
-      const predictedUH = lyUH * uhRatio;
+          const needsAction = peakUH > 0.07 || predictedTotal > 0;
 
-      const cpdoEntry = cpdoCities[city];
-      const fallbackCpdo = cpdoEntry ? cpdoEntry.avgCpdo : 0;
-
-      const boostResult = getBoostPct(predictedUH, lyTotalSpend, lyOrders, fallbackCpdo);
-      const boostPct = boostResult.boost;
-      const boostSource = boostResult.source;
-      const lyEffectiveBoost = boostResult.lyEffective;
-
-      const cityCpdoEntry = cpdoCities[city];
-      const cityVolProfile = cityCpdoEntry ? cityCpdoEntry.volProfile : null;
-      const cityTfRecs = recommendTimeframes(cityVolProfile, tyEventDow, predictedUH, lyTotalSpend);
-
-      let predictedTotal = 0, avgCpdo = 0, detectedTFs = [];
-
-      if (cityTfRecs.length > 0) {
-        cityTfRecs.forEach(rec => {
-          const calc = computeHourlyCost(cpdoCities, city, tyStart, tyEnd, boostPct, predictedDailyOrders, rec.from, rec.to);
-          rec.cost = calc.totalCost;
-          rec.orders = calc.boostedOrders;
-          rec.avgCpdo = calc.avgCpdo;
-        });
-        predictedTotal = cityTfRecs.reduce((s, r) => s + r.cost, 0);
-        const totalOrders = cityTfRecs.reduce((s, r) => s + r.orders, 0);
-        avgCpdo = totalOrders > 0 ? cityTfRecs.reduce((s, r) => s + r.avgCpdo * r.orders, 0) / totalOrders : 0;
-        detectedTFs = cityTfRecs;
-      } else if (boostSource === 'ly_spend') {
-        const defaultCalc = computeHourlyCost(cpdoCities, city, tyStart, tyEnd, boostPct, predictedDailyOrders, 17, 20);
-        predictedTotal = defaultCalc.totalCost;
-        avgCpdo = defaultCalc.avgCpdo;
-        detectedTFs = [{ label: 'Dinner', from: 17, to: 20, cost: defaultCalc.totalCost, orders: defaultCalc.boostedOrders, fromLYSpend: true }];
-      }
-
-      const willStruggle = predictedUH > 0.07 || (tyUH > 0.07 && growthFactor >= 0.9);
-
-      if (!hadLYIssue && !willStruggle) return;
-
-      const hours = hourlyMap[city] || [];
-      const worstHours = findWorstHours(hours);
-
-      cityResults.push({
-        city,
-        lyUH, lyActSpend, lyBonusSpend, lyTotalSpend, lyDailyOrders, lyOrders, lyDays,
-        tyUH, tyDailyOrders,
-        growthFactor, dowFactor,
-        predictedDailyOrders, predictedUH, boostPct, boostSource, lyEffectiveBoost, avgCpdo, predictedTotal,
-        worstHours, detectedTFs,
-        hadLYIssue, willStruggle,
-        isNewRisk: !hadLYIssue && willStruggle,
-        dow,
-      });
-    });
+          return {
+            city: displayName, fleetName,
+            peakUH, peakResidualUH, predictedTotal, lyTotalSpend,
+            flaggedHours: flagged.length, peakBlocks, boost,
+            modelConfidence: overallConfidence, needsAction,
+          };
+        } catch (e) {
+          console.warn(`[Scan] ${displayName} failed:`, e.message);
+          return null;
+        }
+      }));
+      batchResults.filter(Boolean).forEach(r => cityResults.push(r));
+    }
 
     cityResults.sort((a, b) => b.predictedTotal - a.predictedTotal);
 
-    renderV2Results(cityResults, countryCode, lyStart, lyEnd, tyStart, tyEnd, tyEventDays);
+    renderScanResults(cityResults, scanCityForecasts, countryCode, tyEventDays);
     resultsDiv.classList.remove('hidden');
+    document.querySelector('.container')?.classList.add('wide');
     resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
     errBox.textContent = 'Error: ' + err.message;
@@ -3227,6 +3821,134 @@ async function runCountryScan() {
   } finally {
     btn.classList.remove('loading'); btn.disabled = false;
   }
+}
+
+function renderScanResults(cities, forecasts, countryCode, tyEventDays) {
+  const actionCities = cities.filter(c => c.needsAction);
+  const totalPredicted = cities.reduce((s, c) => s + c.predictedTotal, 0);
+
+  const totalLYSpend = cities.reduce((s, c) => s + (c.lyTotalSpend || 0), 0);
+
+  document.getElementById('v2Summary').innerHTML = `
+    <div class="fc-summary-card">
+      <span class="stat-value">${cities.length}</span>
+      <span class="stat-label">Cities Scanned</span>
+    </div>
+    <div class="fc-summary-card">
+      <span class="stat-value" style="color:var(--danger);">${actionCities.length}</span>
+      <span class="stat-label">Need Action</span>
+    </div>
+    <div class="fc-summary-card">
+      <span class="stat-value" style="color:var(--text-secondary);">${fmtEur(totalLYSpend)}</span>
+      <span class="stat-label">LY Total Spend</span>
+    </div>
+    <div class="fc-summary-card">
+      <span class="stat-value" style="color:var(--blue);">${fmtEur(totalPredicted)}</span>
+      <span class="stat-label">TY Predicted Spend (${tyEventDays}d)</span>
+    </div>
+  `;
+
+  const thead = document.getElementById('v2TableHead');
+  thead.innerHTML = `
+    <th>City</th>
+    <th>Status</th>
+    <th>Peak UH%</th>
+    <th>Flagged Hours</th>
+    <th>Activation Window</th>
+    <th>Max Boost</th>
+    <th>LY Spend</th>
+    <th>Predicted Spend (${tyEventDays}d)</th>
+    <th>Confidence</th>
+  `;
+
+  const tbody = document.getElementById('v2TableBody');
+  tbody.innerHTML = '';
+
+  cities.forEach(c => {
+    const uhClass = c.peakUH > 0.07 ? 'v2-worst' : '';
+    const statusBadge = c.needsAction
+      ? (c.peakUH >= 0.14 ? '<span class="v2-badge v2-badge-danger">Activate</span>'
+        : '<span class="v2-badge v2-badge-warning">Monitor</span>')
+      : '<span class="v2-badge" style="background:#d4edda;color:#155724;">OK</span>';
+
+    const row = document.createElement('tr');
+    row.style.cursor = c.needsAction ? 'pointer' : 'default';
+    row.innerHTML = `
+      <td class="v2-city-name" style="font-weight:600;">${escapeHtml(c.city)}</td>
+      <td>${statusBadge}</td>
+      <td class="${uhClass}">${(c.peakUH * 100).toFixed(1)}%</td>
+      <td>${c.flaggedHours}h</td>
+      <td class="v2-hours">${c.peakBlocks}</td>
+      <td style="font-weight:600;">${c.boost > 0 ? (c.boost * 100).toFixed(0) + '%' : '-'}</td>
+      <td style="font-size:11px;color:var(--text-secondary);">${c.lyTotalSpend > 0 ? fmtEur(c.lyTotalSpend) : '-'}</td>
+      <td style="font-weight:600;color:var(--blue);">${c.predictedTotal > 0 ? fmtEur(c.predictedTotal) : '-'}</td>
+      <td style="font-size:11px;color:var(--text-secondary);">${c.modelConfidence}</td>
+    `;
+
+    if (c.needsAction && forecasts[c.city]) {
+      row.addEventListener('click', () => {
+        const existing = row.nextElementSibling;
+        if (existing && existing.classList.contains('scan-detail-row')) {
+          existing.remove();
+          return;
+        }
+        document.querySelectorAll('.scan-detail-row').forEach(el => el.remove());
+
+        const detailRow = document.createElement('tr');
+        detailRow.className = 'scan-detail-row';
+        const detailCell = document.createElement('td');
+        detailCell.colSpan = 9;
+        detailCell.style.padding = '0';
+
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'padding:16px;background:var(--bg);border-top:2px solid var(--primary);';
+
+        const fr = forecasts[c.city];
+
+        // LY Spend comparison card
+        const lySpendDiv = document.createElement('div');
+        lySpendDiv.style.cssText = 'display:flex;gap:16px;align-items:center;margin-bottom:12px;padding:10px 14px;background:var(--card-bg);border-radius:8px;border:1px solid var(--border);';
+        const lyAct = fr.lyActSpend || 0;
+        const lyBonus = fr.lyBonusSpend || 0;
+        const lyTotal = fr.lyTotalSpend || 0;
+        const predTotal = fr.predictedTotal || 0;
+        lySpendDiv.innerHTML = `
+          <div style="font-size:12px;color:var(--text-secondary);">
+            <strong>LY Actual Spend (event day):</strong>
+            ${lyTotal > 0 ? fmtEur(lyTotal) : 'No data'}
+            ${lyTotal > 0 ? `<span style="margin-left:8px;font-size:11px;">(Activation: ${fmtEur(lyAct)} | Bonus: ${fmtEur(lyBonus)})</span>` : ''}
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-left:auto;">
+            <strong>TY Predicted:</strong> ${predTotal > 0 ? fmtEur(predTotal) : '-'}
+            ${lyTotal > 0 && predTotal > 0 ? `<span style="margin-left:6px;font-size:11px;color:${predTotal > lyTotal ? 'var(--danger)' : '#28a745'};">(${predTotal > lyTotal ? '+' : ''}${((predTotal - lyTotal) / lyTotal * 100).toFixed(0)}% vs LY)</span>` : ''}
+          </div>
+        `;
+
+        const decisionDiv = document.createElement('div');
+        decisionDiv.className = 'card';
+        const decContent = document.createElement('div');
+        decisionDiv.appendChild(decContent);
+
+        const heatmapDiv = document.createElement('div');
+        heatmapDiv.className = 'card';
+        heatmapDiv.innerHTML = '<div class="card-title">Hourly UH% Forecast — ' + escapeHtml(c.city) + '</div>';
+        const heatmapContainer = document.createElement('div');
+        heatmapDiv.appendChild(heatmapContainer);
+
+        wrapper.appendChild(lySpendDiv);
+        wrapper.appendChild(decisionDiv);
+        wrapper.appendChild(heatmapDiv);
+        detailCell.appendChild(wrapper);
+        detailRow.appendChild(detailCell);
+        row.after(detailRow);
+
+        renderDecisionCard(fr, decisionDiv, decContent);
+        renderHourlyHeatmap(fr, heatmapContainer);
+      });
+    }
+
+    tbody.appendChild(row);
+  });
 }
 
 function findWorstHours(hours) {

@@ -2,3 +2,7 @@ venv/
 __pycache__/
 *.pyc
 .DS_Store
+.env
+*.env
+volume_data.csv
+Special event calendar.xlsx

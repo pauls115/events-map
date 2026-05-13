@@ -15,6 +15,7 @@ import time
 import webbrowser
 from datetime import date, datetime
 from decimal import Decimal
+from urllib.parse import urlparse, parse_qs
 
 import snowflake.connector
 
@@ -25,6 +26,9 @@ _query_lock = threading.Lock()
 _user_email = os.environ.get("SNOWFLAKE_SSO_EMAIL", "")
 _cpdo_data = {}
 _cpdo_loaded = False
+_martin_events = []
+_martin_params = {}
+_martin_loaded = False
 
 
 def get_connection():
@@ -134,6 +138,55 @@ def load_cpdo_data():
     print(f"Loaded CPDO data for {len(result)} cities.")
 
 
+def load_martin_data():
+    global _martin_events, _martin_params, _martin_loaded
+    base = os.path.dirname(os.path.abspath(__file__))
+    xlsx_path = os.path.join(base, "Special event calendar.xlsx")
+    if not os.path.exists(xlsx_path):
+        print("Special event calendar.xlsx not found, Martin's data unavailable.")
+        return
+    try:
+        import openpyxl
+    except ImportError:
+        print("openpyxl not installed, skipping Martin's data. Run: pip install openpyxl")
+        return
+    print("Loading Martin's event forecast data...")
+    wb = openpyxl.load_workbook(xlsx_path, data_only=True)
+    ws = wb["event_forecast"]
+    headers = [cell.value for cell in ws[1]]
+    events = []
+    params = {}
+    for row in ws.iter_rows(min_row=2, max_row=ws.max_row, values_only=True):
+        obj = {}
+        for i, h in enumerate(headers):
+            if h is None:
+                continue
+            val = row[i]
+            if isinstance(val, datetime):
+                val = val.strftime("%Y-%m-%d")
+            obj[h] = val
+        events.append(obj)
+        country = obj.get("country", "")
+        year = obj.get("event_year")
+        cpih = obj.get("cpih")
+        ae = obj.get("ae")
+        ut = obj.get("util_target")
+        if year == 2026.0 and cpih not in (None, "-", "") and ae not in (None, "-", "") and ut not in (None, "-", ""):
+            try:
+                params[country] = {
+                    "cpih": float(cpih),
+                    "ae": float(ae),
+                    "util_target": float(ut),
+                }
+            except (ValueError, TypeError):
+                pass
+    _martin_events = events
+    _martin_params = params
+    _martin_loaded = True
+    wb.close()
+    print(f"Loaded {len(events)} Martin event rows, params for {len(params)} countries.")
+
+
 def serialize_value(val):
     if isinstance(val, Decimal):
         return float(val)
@@ -202,6 +255,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self._serve_events()
         elif self.path.startswith("/api/cpdo"):
             self._serve_cpdo()
+        elif self.path.startswith("/api/martin/params"):
+            self._serve_martin_params()
+        elif self.path.startswith("/api/martin"):
+            self._serve_martin()
         else:
             super().do_GET()
 
@@ -224,7 +281,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def _serve_cpdo(self):
         if not _cpdo_loaded:
             return self._json_response(503, {"error": "CPDO data not loaded yet"})
-        from urllib.parse import urlparse, parse_qs
         qs = parse_qs(urlparse(self.path).query)
         country_code = qs.get("country", [None])[0]
         city_name = qs.get("city", [None])[0]
@@ -240,6 +296,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json_response(200, {"cities": filtered})
 
         return self._json_response(200, {"cities": _cpdo_data})
+
+    def _serve_martin(self):
+        if not _martin_loaded:
+            return self._json_response(200, {"rows": [], "source": "unavailable"})
+        qs = parse_qs(urlparse(self.path).query)
+        country = qs.get("country", [None])[0]
+        event_name = qs.get("event", [None])[0]
+        filtered = _martin_events
+        if country:
+            filtered = [r for r in filtered if r.get("country") == country]
+        if event_name:
+            name_lower = event_name.lower().strip()
+            filtered = [r for r in filtered if (r.get("event_name") or "").lower().strip() == name_lower]
+        self._json_response(200, {"rows": filtered, "source": "martin"})
+
+    def _serve_martin_params(self):
+        if not _martin_loaded:
+            return self._json_response(200, {"params": {}, "source": "unavailable"})
+        qs = parse_qs(urlparse(self.path).query)
+        country = qs.get("country", [None])[0]
+        if country and country in _martin_params:
+            return self._json_response(200, {"params": {country: _martin_params[country]}})
+        self._json_response(200, {"params": _martin_params})
 
     def _serve_events(self):
         base = os.path.dirname(os.path.abspath(__file__))
@@ -286,6 +365,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     load_cpdo_data()
+    load_martin_data()
     print(f"Starting Event Cost Forecaster on http://localhost:{PORT}")
     print("Open the page and enter your Wolt email to connect.\n")
 

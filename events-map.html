@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>North Region Events Map 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3344;
+    --text: #e4e6ef;
+    --text-muted: #8b8fa3;
+    --accent: #6c7cff;
+    --severe: #ef4444;
+    --high: #f97316;
+    --medium: #eab308;
+    --low: #22c55e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #upload-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background: linear-gradient(135deg, #0f1117 0%, #1a1d35 50%, #0f1117 100%);
+  }
+
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px;
+    max-width: 520px;
+    width: 90%;
+    text-align: center;
+  }
+
+  .upload-card h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .upload-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(108, 124, 255, 0.05);
+  }
+
+  .drop-zone svg {
+    width: 48px;
+    height: 48px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .drop-zone .label {
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .drop-zone .sublabel {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .drop-zone input { display: none; }
+
+  #map-screen { display: none; height: 100vh; position: relative; }
+  #map { height: 100%; width: 100%; }
+
+  .top-bar {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+
+  .top-bar .title {
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .stat { display: flex; align-items: center; gap: 6px; }
+
+  .stat .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .filter-panel {
+    position: absolute;
+    top: 72px;
+    left: 16px;
+    z-index: 1000;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 280px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .filter-panel::-webkit-scrollbar { width: 4px; }
+  .filter-panel::-webkit-scrollbar-track { background: transparent; }
+  .filter-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .filter-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 14px;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  .filter-header .toggle-icon {
+    transition: transform 0.2s;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .filter-body { padding: 14px 16px; }
+  .filter-body.collapsed { display: none; }
+
+  .filter-group { margin-bottom: 16px; }
+  .filter-group:last-child { margin-bottom: 0; }
+
+  .filter-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .filter-search {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .filter-search:focus { border-color: var(--accent); }
+
+  .date-range-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .date-range-row input[type="date"] {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    min-width: 0;
+  }
+
+  .date-range-row input[type="date"]:focus { border-color: var(--accent); }
+
+  .date-range-row input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+    cursor: pointer;
+  }
+
+  .date-range-row .range-sep {
+    color: var(--text-muted);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .date-clear-btn {
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .date-clear-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .date-btns-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .date-copy-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: rgba(108, 124, 255, 0.1);
+    color: var(--accent);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: none;
+  }
+
+  .date-copy-btn:hover {
+    background: rgba(108, 124, 255, 0.25);
+  }
+
+  .date-copy-btn.visible { display: inline-block; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 540px;
+    max-width: 92vw;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+  }
+
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .modal-header .close-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  .modal-header .close-btn:hover { color: var(--text); }
+
+  .modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .modal-body pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    margin: 0;
+  }
+
+  .modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .modal-copy-btn {
+    padding: 7px 18px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .modal-copy-btn:hover { filter: brightness(1.15); }
+
+  .modal-copy-btn.copied {
+    background: #22c55e;
+  }
+
+  .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .chip {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .chip.active {
+    border-color: var(--accent);
+    background: rgba(108, 124, 255, 0.15);
+    color: var(--text);
+  }
+
+  .chip.severity-severe.active { border-color: var(--severe); background: rgba(239,68,68,0.15); }
+  .chip.severity-high.active { border-color: var(--high); background: rgba(249,115,22,0.15); }
+  .chip.severity-medium.active { border-color: var(--medium); background: rgba(234,179,8,0.15); }
+  .chip.severity-low.active { border-color: var(--low); background: rgba(34,197,94,0.15); }
+
+  .event-list-panel {
+    position: absolute;
+    top: 72px;
+    right: 16px;
+    z-index: 1000;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 320px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .event-list-panel::-webkit-scrollbar { width: 4px; }
+  .event-list-panel::-webkit-scrollbar-track { background: transparent; }
+  .event-list-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .event-list-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 14px;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .event-list-body { max-height: 500px; overflow-y: auto; }
+  .event-list-body.collapsed { display: none; }
+
+  .event-item {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 13px;
+  }
+
+  .event-item:hover { background: var(--surface2); }
+
+  .event-item .ev-name {
+    font-weight: 500;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .event-item .ev-meta {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .severity-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
+    color: var(--text) !important;
+  }
+
+  .leaflet-popup-tip { background: var(--surface) !important; }
+
+  .popup-content h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .popup-content .popup-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 3px 0;
+  }
+
+  .popup-content .popup-label { color: var(--text-muted); }
+
+  .popup-content .popup-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .badge-severe { background: rgba(239,68,68,0.2); color: #ef4444; }
+  .badge-high { background: rgba(249,115,22,0.2); color: #f97316; }
+  .badge-medium { background: rgba(234,179,8,0.2); color: #eab308; }
+  .badge-low { background: rgba(34,197,94,0.2); color: #22c55e; }
+
+  .popup-metrics-btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 6px 0;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: rgba(108, 124, 255, 0.1);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .popup-metrics-btn:hover {
+    background: rgba(108, 124, 255, 0.25);
+  }
+
+  .leaflet-container { background: #0f1117 !important; }
+
+  .marker-cluster-small {
+    background-color: rgba(108, 124, 255, 0.3) !important;
+  }
+  .marker-cluster-small div {
+    background-color: rgba(108, 124, 255, 0.7) !important;
+    color: #fff !important;
+  }
+  .marker-cluster-medium {
+    background-color: rgba(249, 115, 22, 0.3) !important;
+  }
+  .marker-cluster-medium div {
+    background-color: rgba(249, 115, 22, 0.7) !important;
+    color: #fff !important;
+  }
+  .marker-cluster-large {
+    background-color: rgba(239, 68, 68, 0.3) !important;
+  }
+  .marker-cluster-large div {
+    background-color: rgba(239, 68, 68, 0.7) !important;
+    color: #fff !important;
+  }
+
+  .event-list-panel.detail-mode { width: 480px; }
+
+  .detail-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+  }
+
+  .detail-back-btn:hover { text-decoration: underline; }
+
+  .detail-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+
+  .detail-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .detail-title {
+    font-weight: 600;
+    font-size: 15px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .detail-info {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .detail-country-tabs {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .country-tab {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .country-tab.active {
+    border-color: var(--accent);
+    background: rgba(108, 124, 255, 0.15);
+    color: var(--text);
+  }
+
+  .metrics-scroll { padding: 0; overflow-x: auto; }
+
+  .metrics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .metrics-table th {
+    padding: 8px 8px;
+    text-align: right;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-size: 10px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+
+  .metrics-table th:first-child { text-align: left; }
+
+  .metrics-table td {
+    padding: 6px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metrics-table td:first-child {
+    text-align: left;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .metrics-table tr:hover td { background: var(--surface2); }
+
+  .metric-good { color: var(--low); }
+  .metric-warn { color: var(--medium); }
+  .metric-bad { color: var(--severe); }
+  .metric-na { color: var(--text-muted); font-style: italic; }
+
+  .detail-no-data {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 900px) {
+    .filter-panel, .event-list-panel { display: none; }
+    .top-bar { font-size: 12px; padding: 8px 14px; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="upload-screen">
+  <div class="upload-card">
+    <h1>North Region Events Map</h1>
+    <p>Upload your events CSV to visualize 2026 city-specific events on an interactive map.</p>
+    <div class="drop-zone" id="drop-zone">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+      <div class="label">Drop your CSV file here</div>
+      <div class="sublabel">or click to browse</div>
+      <input type="file" id="file-input" accept=".csv">
+    </div>
+  </div>
+</div>
+
+<div id="map-screen">
+  <div class="top-bar" id="top-bar">
+    <span class="title">Events 2026</span>
+    <span class="stat"><span class="dot" style="background:var(--severe)"></span><span id="stat-severe">0</span> Severe</span>
+    <span class="stat"><span class="dot" style="background:var(--high)"></span><span id="stat-high">0</span> High</span>
+    <span class="stat"><span class="dot" style="background:var(--medium)"></span><span id="stat-medium">0</span> Medium</span>
+    <span class="stat"><span class="dot" style="background:var(--low)"></span><span id="stat-low">0</span> Low</span>
+    <span class="stat" style="color:var(--text-muted)">|</span>
+    <span class="stat"><span id="stat-total">0</span> total</span>
+  </div>
+
+  <div class="filter-panel" id="filter-panel">
+    <div class="filter-header" id="filter-toggle">
+      Filters
+      <span class="toggle-icon">▼</span>
+    </div>
+    <div class="filter-body" id="filter-body">
+      <div class="filter-group">
+        <label>Search</label>
+        <input type="text" class="filter-search" id="search-input" placeholder="Search events...">
+      </div>
+      <div class="filter-group">
+        <label>Date Range</label>
+        <div class="date-range-row">
+          <input type="date" id="date-from" title="From date">
+          <span class="range-sep">–</span>
+          <input type="date" id="date-to" title="To date">
+        </div>
+        <div class="date-btns-row">
+          <button class="date-clear-btn" id="date-clear-btn">Clear dates</button>
+          <button class="date-copy-btn" id="date-copy-btn">Copy Event List</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Severity</label>
+        <div class="chip-group" id="severity-chips"></div>
+      </div>
+      <div class="filter-group">
+        <label>Event Type</label>
+        <div class="chip-group" id="type-chips"></div>
+      </div>
+      <div class="filter-group">
+        <label>Month</label>
+        <div class="chip-group" id="month-chips"></div>
+      </div>
+      <div class="filter-group">
+        <label>Country</label>
+        <div class="chip-group" id="country-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="event-list-panel" id="event-list-panel">
+    <div class="event-list-header" id="event-list-toggle">
+      <span>Events <span id="event-list-count"></span></span>
+      <span class="toggle-icon">▼</span>
+    </div>
+    <div class="event-list-body" id="event-list-body"></div>
+  </div>
+
+  <div id="map"></div>
+</div>
+
+<div class="modal-overlay" id="copy-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="modal-title">Event List</span>
+      <button class="close-btn" id="modal-close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <pre id="modal-preview"></pre>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-copy-btn" id="modal-copy-btn">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+const CITY_COORDS = {
+  'tromsø': [69.6496, 18.956], 'tromso': [69.6496, 18.956],
+  'vilnius': [54.6872, 25.2797],
+  'tartu': [58.378, 26.729],
+  'jelgava': [56.6511, 23.7214],
+  'umeå': [63.8258, 20.263], 'umea': [63.8258, 20.263],
+  'kaunas': [54.8985, 23.9036],
+  'bergen': [60.3913, 5.3221],
+  'oslo': [59.9139, 10.7522],
+  'reykjavik': [64.1466, -21.9426], 'reykjavík': [64.1466, -21.9426],
+  'copenhagen': [55.6761, 12.5683], 'københavn': [55.6761, 12.5683],
+  'aalborg': [57.0488, 9.9217],
+  'stockholm': [59.3293, 18.0686],
+  'luxembourg': [49.6117, 6.1319], 'luxembourg city': [49.6117, 6.1319],
+  'riga': [56.9496, 24.1052], 'rīga': [56.9496, 24.1052],
+  'aarhus': [56.1629, 10.2039], 'århus': [56.1629, 10.2039],
+  'helsinki': [60.1699, 24.9384],
+  'valmiera': [57.5384, 25.4263],
+  'roskilde': [55.6415, 12.0803],
+  'parnu': [58.3859, 24.4971], 'pärnu': [58.3859, 24.4971],
+  'maarianhamina': [60.0986, 19.9348], 'mariehamn': [60.0986, 19.9348],
+  'viljandi': [58.3639, 25.5901],
+  'jūrmala': [56.9681, 23.7703], 'jurmala': [56.9681, 23.7703],
+  'skanderborg': [56.0387, 9.9266],
+  'malmö': [55.605, 13.0038], 'malmo': [55.605, 13.0038],
+  'randers': [56.4607, 10.0366],
+  'arendal': [58.4614, 8.7726],
+  'tampere': [61.4978, 23.761],
+  'kajaani': [64.2273, 27.7285],
+  'oulu': [65.0121, 25.4651],
+  'drammen': [59.7441, 10.2045],
+  'lyngby-gentofte': [55.7704, 12.5038], 'lyngby': [55.7704, 12.5038],
+  'fredrikstad': [59.2181, 10.9298],
+  'stavanger': [58.97, 5.7331],
+  'kristiansand': [58.1599, 8.0182],
+  'kongsberg': [59.6316, 9.6527],
+  'daugavpils': [55.8748, 26.536],
+  'odense': [55.4038, 10.4024],
+  'rakvere': [59.347, 26.3585],
+  'tallinn': [59.437, 24.7536],
+  'trondheim': [63.4305, 10.3951],
+  'esbjerg': [55.47, 8.4522],
+  'helsingborg': [56.0465, 12.6945],
+  'uppsala': [59.8586, 17.6389],
+  'jönköping': [57.7826, 14.1618], 'jonkoping': [57.7826, 14.1618],
+  'kuopio': [62.8924, 27.677],
+  'naantali': [60.4684, 22.0242],
+  'ålesund': [62.4722, 6.1495], 'alesund': [62.4722, 6.1495],
+  'jēkabpils': [56.4996, 25.8665], 'jekabpils': [56.4996, 25.8665],
+  'liepāja': [56.5047, 21.0109], 'liepaja': [56.5047, 21.0109],
+  'akureyri': [65.6835, -18.0878],
+  'kolding': [55.4904, 9.4728],
+  'køge': [55.4581, 12.182], 'koge': [55.4581, 12.182],
+  'holbaek': [55.7152, 11.7143], 'holbæk': [55.7152, 11.7143],
+  'kalmar': [56.6634, 16.3568],
+  'mandal': [58.0291, 7.4611],
+  'cēsis': [57.3125, 25.2747], 'cesis': [57.3125, 25.2747],
+  'kotka': [60.4664, 26.9458],
+  'klaipėda': [55.7033, 21.1443], 'klaipeda': [55.7033, 21.1443],
+  'turku': [60.4518, 22.2666],
+  'göteborg': [57.7089, 11.9746], 'gothenburg': [57.7089, 11.9746], 'goteborg': [57.7089, 11.9746],
+  'växjö': [56.879, 14.8059], 'vaxjo': [56.879, 14.8059],
+  'narva': [59.3797, 28.1791],
+  'šiauliai': [55.9349, 23.3137], 'siauliai': [55.9349, 23.3137],
+  'panevėžys': [55.7333, 24.35], 'panevezys': [55.7333, 24.35],
+  'sigulda': [57.1536, 24.8514],
+  'vantaa': [60.2934, 25.0378],
+  'pori': [61.4851, 21.7974],
+  'hämeenlinna': [60.9963, 24.4641], 'hameenlinna': [60.9963, 24.4641],
+};
+
+const COUNTRY_NAMES = {
+  'DNK': 'Denmark', 'EST': 'Estonia', 'FIN': 'Finland',
+  'ISL': 'Iceland', 'LTU': 'Lithuania', 'LUX': 'Luxembourg',
+  'LVA': 'Latvia', 'NOR': 'Norway', 'SWE': 'Sweden', 'Regional': 'Regional'
+};
+
+const COUNTRY_CITIES = {
+  'DNK': [
+    ['Aabenraa',55.0352,9.4149],['Aabybro',57.1612,9.7311],['Aalborg',57.0502,9.9151],['Aarhus',56.1524,10.2084],['Aarup',55.3767,10.0495],['Allerød',55.8704,12.3539],['Ballerup-Herlev',55.7275,12.3972],['Birkerød-Farum',55.8325,12.3359],['Brande',55.9443,9.1297],['Brønderslev',57.2702,9.9441],['Copenhagen',55.686,12.5661],['Esbjerg',55.4693,8.453],['Fredensborg',55.9753,12.4003],['Fredericia-Middelfart',55.5649,9.7544],['Frederikshavn',57.4457,10.5293],['Frederikssund',55.8414,12.0627],['Frederiksværk',55.9742,12.0227],['Grenå',56.4137,10.8796],['Gråsten',54.9124,9.586],['Haderslev',55.2508,9.4883],['Haslev',55.3299,11.9633],['Hedehusene',55.6522,12.1937],['Helsingør',56.0359,12.6098],['Herning',56.138,8.9744],['Hillerød',55.9288,12.304],['Hjørring',57.4585,9.9887],['Hobro',56.6385,9.7967],['Holbæk',55.7182,11.7121],['Holstebro',56.359,8.6162],['Hornbæk',56.0925,12.4535],['Horsens',55.8606,9.8483],['Hvide Sande',56.0063,8.1279],['Hørsholm-Rungsted',55.8877,12.5152],['Ikast',56.1391,9.157],['Kalundborg',55.6806,11.0977],['Kolding',55.4899,9.4779],['Korsør',55.3265,11.1438],['Lyngby-Gentofte',55.76,12.5234],['Maribo',54.7798,11.4776],['Nyborg',55.3094,10.7981],['Nykøbing Falster',54.7647,11.8708],['Nykøbing Mors',56.7951,8.8551],['Næstved',55.2333,11.7671],['Odder',55.9795,10.1496],['Odense',55.3978,10.3856],['Randers',56.4593,10.0364],['Ribe',55.3372,8.7763],['Ringe',55.2354,10.4814],['Ringkøbing',56.0933,8.2482],['Ringsted',55.4467,11.7852],['Roskilde',55.6414,12.0809],['Rødby',54.6623,11.3578],['Silkeborg',56.1709,9.5522],['Skanderborg',56.0368,9.9312],['Skive',56.569,9.0267],['Skjern',55.9474,8.4935],['Slagelse',55.4088,11.3395],['Solrød-Køge',55.4928,12.1898],['Sorø',55.4363,11.5624],['Store Heddinge',55.309,12.3883],['Struer',56.4878,8.5925],['Svendborg',55.0647,10.598],['Sæby',57.3316,10.52],['Sønderborg',54.9114,9.7889],['Thisted',56.953,8.6898],['Varde',55.6245,8.4807],['Vejen',55.4739,9.1369],['Vejle',55.7098,9.5336],['Vestegnen',55.6534,12.3684],['Viborg',56.4506,9.4116],['Vordingborg',55.0197,11.8981]
+  ],
+  'EST': [
+    ['Kohtla-Järve',59.368,27.3416],['Kuressaare',58.253,22.4852],['Narva',59.379,28.1791],['Pärnu',58.3814,24.5079],['Rakvere',59.3483,26.3622],['Tallinn',59.4394,24.7484],['Tartu',58.3833,26.7167],['Viljandi',58.3673,25.5937]
+  ],
+  'FIN': [
+    ['Espoo',60.167,24.7641],['Forssa',60.8147,23.634],['Hamina',60.569,27.1885],['Hanko',59.8258,22.9688],['Hattula',61.0734,24.3908],['Heinola',61.2057,26.0393],['Helsinki',60.165,24.94],['Hollola',60.9898,25.5157],['Hyvinkää',60.6341,24.8662],['Hämeenkyrö',61.6334,23.2018],['Hämeenlinna',60.9929,24.459],['Ii',65.3222,25.3716],['Iisalmi',63.5695,27.1825],['Imatra',61.1708,28.7708],['Inkoo',60.0456,24.005],['Joensuu',62.6001,29.7634],['Jyväskylä',62.2395,25.7473],['Jämsä',61.8641,25.1847],['Järvenpää',60.4741,25.0924],['Kajaani',64.2232,27.7302],['Kalajoki',64.2598,23.9494],['Kangasala',61.4658,24.0661],['Kangasniemi',61.9909,26.6336],['Kankaanpää',61.8029,22.3954],['Karjaa',60.071,23.6643],['Karkkila',60.5341,24.215],['Kauhajoki',62.4321,22.1844],['Kemi',65.7336,24.5783],['Kerava',60.3998,25.1152],['Kirkkonummi',60.1265,24.4408],['Kittilä',67.6536,24.9121],['Klaukkala',60.382,24.7487],['Kokkola',63.837,23.1313],['Kotka',60.4674,26.9442],['Kouvola',60.8703,26.7028],['Kuopio',62.8927,27.6782],['Kuusamo',65.9678,29.1798],['Lahti',60.9837,25.6563],['Laihia',62.976,22.0107],['Lappeenranta',61.0448,28.156],['Lapua',62.969,23.0058],['Laukaa',62.4167,25.9499],['Lempäälä',61.3142,23.7525],['Levi',67.8127,24.8408],['Lieto',60.5014,22.4551],['Lohja',60.2512,24.0674],['Loimaa',60.8508,23.0501],['Loviisa',60.4576,26.2263],['Maarianhamina',60.0969,19.9349],['Masku',60.5695,22.0986],['Mikkeli',61.6794,27.2403],['Muhos',64.8069,25.9961],['Muurame',62.129,25.675],['Mäntsälä',60.6352,25.3163],['Naantali',60.466,22.0251],['Nastola',60.9479,25.9334],['Nilsiä',63.2047,28.0856],['Nokia',61.4785,23.5091],['Nummela',60.333,24.3204],['Nurmijärvi',60.4614,24.8064],['Orimattila',60.8024,25.7308],['Orivesi',61.6774,24.3576],['Oulu',65.0132,25.4691],['Paimio',60.4552,22.6878],['Parainen',60.3079,22.2993],['Pieksämäki',62.2984,27.1487],['Pietarsaari',63.6746,22.7036],['Piikkiö',60.4249,22.5135],['Pori',61.4841,21.7958],['Porvoo',60.396,25.6596],['Raahe',64.6839,24.4883],['Rajamäki',60.5281,24.7577],['Rauma',61.1328,21.501],['Riihimäki',60.7378,24.7711],['Rovaniemi',66.5037,25.7239],['Ruka',66.1673,29.1255],['Ruokolahti',61.2915,28.8311],['Salo',60.3878,23.1251],['Sastamala',61.3342,22.9208],['Savonlinna',61.8679,28.8859],['Seinäjoki',62.7902,22.8385],['Siilinjärvi',63.0738,27.6592],['Sipoo',60.2987,25.3257],['Sodankylä',67.4195,26.5929],['Sotkamo',64.1307,28.3883],['Suonenjoki',62.6242,27.1254],['Tammisaari',59.9731,23.4359],['Tampere',61.4982,23.761],['Tervola',66.0827,24.8044],['Toijala',61.1669,23.8636],['Tornio',65.8464,24.1434],['Turenki',60.9207,24.6511],['Turku',60.4545,22.2648],['Tuuri',62.601,23.7322],['Tuusula',60.4035,25.0181],['Ulvila',61.433,21.8839],['Vaasa',63.0953,21.6164],['Valkeakoski',61.2659,24.0512],['Vantaa',60.2904,24.9978],['Varkaus',62.3178,27.8688],['Vuokatti',64.1464,28.2698],['Vääksy',61.1758,25.5294],['Ylivieska',64.0731,24.5338],['Ylläs',67.5255,24.2987],['Ylöjärvi',61.5492,23.5958],['Yyteri',61.5637,21.5293],['Äänekoski',62.6032,25.7306]
+  ],
+  'ISL': [
+    ['Akureyri',65.6827,-18.091],['Hveragerði',63.9979,-21.1882],['Reykjanesbær',64.0,-22.5556],['Reykjavik',64.1288,-21.8704],['Selfoss',63.9372,-21.0038]
+  ],
+  'LTU': [
+    ['Alytus',54.3957,24.0458],['Jonava',55.0725,24.2789],['Kaunas',54.8958,23.9003],['Klaipėda',55.7091,21.1351],['Kėdainiai',55.2889,23.9726],['Marijampolė',54.5463,23.3518],['Mažeikiai',56.3115,22.3377],['Palanga',55.9186,21.0674],['Panevėžys',55.7288,24.3674],['Tauragė',55.256,22.2858],['Telšiai',55.9878,22.2416],['Ukmergė',55.246,24.7641],['Utena',55.4983,25.602],['Vilnius',54.6901,25.2683],['Šiauliai',55.9336,23.3192]
+  ],
+  'LUX': [
+    ['Luxembourg',49.6113,6.1295],['Luxembourg South',49.4993,5.9783],['Mersch',49.7509,6.1069],['Remich',49.5181,6.3338],['Wiltz',49.9667,5.9319]
+  ],
+  'LVA': [
+    ['Cēsis',57.3132,25.2752],['Daugavpils',55.8706,26.5179],['Jelgava',56.6527,23.7342],['Jēkabpils',56.4939,25.8679],['Jūrmala',56.9659,23.7604],['Liepāja',56.5115,21.017],['Ogre',56.8166,24.6034],['Riga',56.9479,24.1025],['Rēzekne',56.5068,27.3311],['Salaspils',56.8608,24.3516],['Sigulda',57.1534,24.8541],['Valmiera',57.5383,25.4236],['Ventspils',57.3967,21.5688],['Ādaži',57.0766,24.3237]
+  ],
+  'NOR': [
+    ['Alta',69.9663,23.28],['Arendal',58.4609,8.7642],['Asker og Sandvika',59.8644,10.4875],['Askøy',60.4394,5.1825],['Bergen',60.3905,5.3252],['Bergen Sør',60.2979,5.3283],['Bodø',67.2828,14.3803],['Brumunddal',60.8805,10.934],['Drammen',59.7438,10.2043],['Eiker',59.7708,9.9189],['Elverum',60.8834,11.561],['Follo',59.7189,10.8361],['Fredrikstad',59.2131,10.9417],['Gjøvik og Raufoss',60.7907,10.689],['Grimstad',58.3397,8.588],['Halden',59.1228,11.3899],['Hamar',60.7957,11.0743],['Harstad',68.7982,16.5371],['Haugesund',59.4119,5.2713],['Horten',59.4179,10.4695],['Hønefoss',60.165,10.256],['Indre Østfold',59.5815,11.1667],['Jessheim',60.1437,11.1699],['Klepp og Bryne',58.7473,5.6351],['Kongsberg',59.6631,9.6504],['Kongsvinger',60.1947,11.9982],['Kristiansand',58.1474,7.9966],['Kristiansund',63.1119,7.7311],['Larvik',59.0522,10.0235],['Levanger og Verdal',63.7469,11.3211],['Lillehammer',61.1137,10.4632],['Lillesand SD',58.249,8.3779],['Lillestrøm',59.9564,11.0483],['Mandal',58.0288,7.4527],['Mo i Rana',66.3138,14.1397],['Molde',62.7384,7.1722],['Mosjøen',65.8376,13.1894],['Moss',59.4343,10.6629],['Narvik',68.4409,17.4276],['Nesoddtangen',59.8165,10.6597],['Orkanger',63.3043,9.8441],['Oslo',59.9165,10.7384],['Porsgrunn og Skien',59.1723,9.637],['Sandefjord',59.1298,10.2246],['Sandnes',58.8399,5.7242],['Sarpsborg',59.2837,11.1065],['Stavanger',58.9683,5.7306],['Steinkjer',64.0176,11.4923],['Stjørdal',63.4687,10.9139],['Stord',59.7692,5.4811],['Tromsø',69.6495,18.955],['Trondheim',63.4297,10.3962],['Tønsberg',59.2661,10.4088],['Vestby',59.602,10.7437],['Ytre Enebakk',59.7268,11.042],['Ålesund',62.4714,6.1548],['Øvre Romerike',60.0887,11.0655]
+  ],
+  'SWE': [
+    ['Alingsås',57.93,12.5329],['Borlänge',60.4866,15.4287],['Borås',57.721,12.9401],['Enköping',59.6355,17.0781],['Eskilstuna',59.3706,16.5133],['Falun',60.6074,15.6301],['Gävle',60.6757,17.1512],['Göteborg',57.7071,11.9668],['Halmstad',56.674,12.8573],['Helsingborg',56.0476,12.701],['Hudiksvall',61.727,17.1059],['Hässleholm',56.1587,13.766],['Jönköping',57.7799,14.1738],['Kalmar',56.6641,16.3658],['Karlskoga',59.3253,14.5213],['Karlskrona',56.1612,15.5865],['Karlstad',59.3808,13.5031],['Kristianstad',56.0306,14.1589],['Kungsbacka',57.4915,12.077],['Landskrona',55.8713,12.8289],['Linköping',58.4114,15.6255],['Luleå',65.5827,22.149],['Lund',55.7023,13.1928],['Malmö',55.6061,13.0002],['Motala',58.5369,15.037],['Norrköping',58.5918,16.166],['Norrtälje',59.7593,18.704],['Nyköping',58.7542,17.0102],['Piteå',65.3164,21.487],['Sigtuna',59.6177,17.7229],['Skellefteå',64.7501,20.9516],['Skövde',58.3896,13.8456],['Stockholm',59.3319,18.0604],['Sundsvall',62.3879,17.3071],['Södertälje',59.1957,17.6281],['Trollhättan',58.2844,12.2914],['Uddevalla',58.349,11.9383],['Umeå',63.8255,20.2629],['Uppsala',59.8586,17.639],['Varberg',57.1056,12.2547],['Visby',57.638,18.2986],['Vänersborg',58.3792,12.3253],['Västervik',57.7595,16.6374],['Västerås',59.615,16.5115],['Växjö',56.8786,14.8094],['Ystad',55.4295,13.8201],['Ängelholm',56.2446,12.8649],['Åkersberga',59.4813,18.2966],['Örebro',59.2742,15.206],['Örnsköldsvik',63.2885,18.7155],['Östersund',63.1807,14.6389]
+  ]
+};
+
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const SEVERITY_COLORS = {
+  'Severe': '#ef4444', 'High': '#f97316', 'Medium': '#eab308', 'Low': '#22c55e'
+};
+
+const COUNTRY_FLAGS = {
+  'DNK': ':flag-dk:', 'EST': ':flag-ee:', 'FIN': ':flag-fi:',
+  'ISL': ':flag-is:', 'LTU': ':flag-lt:', 'LUX': ':flag-lu:',
+  'LVA': ':flag-lv:', 'NOR': ':flag-no:', 'SWE': ':flag-se:'
+};
+
+const COUNTRY_ISO_NUMERIC = {
+  'DNK': '208', 'EST': '233', 'FIN': '246',
+  'ISL': '352', 'LTU': '440', 'LUX': '442',
+  'LVA': '428', 'NOR': '578', 'SWE': '752'
+};
+
+const METRICS_DATA = {"DNK":{"2026-01-01":{"govLoss":0.043032,"uh":0.09051,"orders":116266,"couriers":5052,"adt":37.1,"hqdr":0.920509,"lateness":0.035735},"2026-01-02":{"govLoss":0.040125,"uh":0.091721,"orders":55323,"couriers":3644,"adt":40.9,"hqdr":0.909985,"lateness":0.051948},"2026-01-03":{"govLoss":0.097416,"uh":0.141882,"orders":51257,"couriers":3146,"adt":42.7,"hqdr":0.886811,"lateness":0.071513},"2026-01-04":{"govLoss":0.050906,"uh":0.092688,"orders":51204,"couriers":3189,"adt":40.6,"hqdr":0.903486,"lateness":0.057283},"2026-01-05":{"govLoss":0.019357,"uh":0.085283,"orders":40280,"couriers":2825,"adt":42.1,"hqdr":0.908548,"lateness":0.051786},"2026-01-06":{"govLoss":0.004704,"uh":0.048318,"orders":41740,"couriers":3109,"adt":38.6,"hqdr":0.92444,"lateness":0.039559},"2026-01-07":{"govLoss":0.021428,"uh":0.080055,"orders":42448,"couriers":2954,"adt":39.4,"hqdr":0.920825,"lateness":0.040892},"2026-01-08":{"govLoss":0.013879,"uh":0.066029,"orders":45079,"couriers":3238,"adt":37.8,"hqdr":0.935831,"lateness":0.030153},"2026-01-09":{"govLoss":0.035997,"uh":0.092288,"orders":57610,"couriers":3756,"adt":40.2,"hqdr":0.931048,"lateness":0.03297},"2026-01-10":{"govLoss":0.010843,"uh":0.061576,"orders":59780,"couriers":3887,"adt":38.3,"hqdr":0.927259,"lateness":0.033368},"2026-01-11":{"govLoss":0.004293,"uh":0.039039,"orders":55806,"couriers":3748,"adt":36.9,"hqdr":0.93788,"lateness":0.0259},"2026-01-12":{"govLoss":0.010451,"uh":0.043896,"orders":40388,"couriers":3170,"adt":36.4,"hqdr":0.939225,"lateness":0.023588},"2026-01-13":{"govLoss":0.010501,"uh":0.047365,"orders":41970,"couriers":3235,"adt":37.1,"hqdr":0.937121,"lateness":0.027872},"2026-01-14":{"govLoss":0.002388,"uh":0.041153,"orders":42534,"couriers":3523,"adt":34.8,"hqdr":0.948647,"lateness":0.018683},"2026-01-15":{"govLoss":0.014724,"uh":0.06267,"orders":45471,"couriers":3468,"adt":36.5,"hqdr":0.946917,"lateness":0.020869},"2026-01-16":{"govLoss":0.016217,"uh":0.064203,"orders":55958,"couriers":3910,"adt":37.1,"hqdr":0.946941,"lateness":0.019045},"2026-01-17":{"govLoss":0.001307,"uh":0.037751,"orders":60536,"couriers":3934,"adt":35.5,"hqdr":0.942922,"lateness":0.019856},"2026-01-18":{"govLoss":0.001452,"uh":0.022508,"orders":54833,"couriers":3764,"adt":33.6,"hqdr":0.949985,"lateness":0.014455},"2026-01-19":{"govLoss":0.000768,"uh":0.037912,"orders":38286,"couriers":3157,"adt":33.1,"hqdr":0.95153,"lateness":0.013593},"2026-01-20":{"govLoss":0.001788,"uh":0.048829,"orders":43151,"couriers":3389,"adt":34.0,"hqdr":0.946838,"lateness":0.018064},"2026-01-21":{"govLoss":0.006706,"uh":0.056757,"orders":44799,"couriers":3404,"adt":33.5,"hqdr":0.949024,"lateness":0.017626},"2026-01-22":{"govLoss":0.010064,"uh":0.05911,"orders":46862,"couriers":3374,"adt":35.2,"hqdr":0.952063,"lateness":0.016793},"2026-01-23":{"govLoss":0.030068,"uh":0.081773,"orders":58235,"couriers":3981,"adt":36.8,"hqdr":0.946025,"lateness":0.020547},"2026-01-24":{"govLoss":0.006746,"uh":0.0574,"orders":61499,"couriers":3941,"adt":34.7,"hqdr":0.947085,"lateness":0.016521},"2026-01-25":{"govLoss":0.000475,"uh":0.033306,"orders":55640,"couriers":3850,"adt":33.1,"hqdr":0.951328,"lateness":0.014602},"2026-01-26":{"govLoss":0.000849,"uh":0.030393,"orders":39849,"couriers":3291,"adt":32.9,"hqdr":0.946853,"lateness":0.019587},"2026-01-27":{"govLoss":0.003833,"uh":0.050041,"orders":42401,"couriers":3230,"adt":34.7,"hqdr":0.945665,"lateness":0.019308},"2026-01-28":{"govLoss":0.005083,"uh":0.057267,"orders":44945,"couriers":3390,"adt":34.8,"hqdr":0.947437,"lateness":0.020323},"2026-01-29":{"govLoss":0.009808,"uh":0.06713,"orders":50393,"couriers":3535,"adt":35.6,"hqdr":0.946821,"lateness":0.01935},"2026-01-30":{"govLoss":0.016782,"uh":0.120884,"orders":77288,"couriers":4431,"adt":40.2,"hqdr":0.9335,"lateness":0.029582},"2026-01-31":{"govLoss":0.012565,"uh":0.12466,"orders":77633,"couriers":4221,"adt":39.9,"hqdr":0.925244,"lateness":0.035763},"2026-02-01":{"govLoss":0.040424,"uh":0.144323,"orders":69812,"couriers":3676,"adt":40.7,"hqdr":0.928624,"lateness":0.033177},"2026-02-02":{"govLoss":0.024666,"uh":0.114369,"orders":49264,"couriers":3114,"adt":38.4,"hqdr":0.933999,"lateness":0.027169},"2026-02-03":{"govLoss":0.035729,"uh":0.108264,"orders":48367,"couriers":3232,"adt":37.1,"hqdr":0.938322,"lateness":0.025043},"2026-02-04":{"govLoss":0.023442,"uh":0.100281,"orders":51285,"couriers":3359,"adt":36.9,"hqdr":0.936266,"lateness":0.02806},"2026-02-05":{"govLoss":0.171655,"uh":0.22749,"orders":42904,"couriers":2989,"adt":44.7,"hqdr":0.858043,"lateness":0.103497},"2026-02-06":{"govLoss":0.29189,"uh":0.363174,"orders":43412,"couriers":2517,"adt":53.9,"hqdr":0.788346,"lateness":0.167972},"2026-02-07":{"govLoss":0.171935,"uh":0.26024,"orders":54582,"couriers":3079,"adt":49.4,"hqdr":0.860833,"lateness":0.099245},"2026-02-08":{"govLoss":0.091837,"uh":0.190749,"orders":57382,"couriers":3264,"adt":43.2,"hqdr":0.911233,"lateness":0.047572},"2026-02-09":{"govLoss":0.007929,"uh":0.110939,"orders":43605,"couriers":3071,"adt":38.5,"hqdr":0.929263,"lateness":0.032257},"2026-02-10":{"govLoss":0.002096,"uh":0.090295,"orders":44608,"couriers":3291,"adt":36.4,"hqdr":0.937288,"lateness":0.027463},"2026-02-11":{"govLoss":0.002628,"uh":0.080271,"orders":45501,"couriers":3352,"adt":35.4,"hqdr":0.942226,"lateness":0.023966},"2026-02-12":{"govLoss":0.013412,"uh":0.101993,"orders":46888,"couriers":3289,"adt":36.4,"hqdr":0.938249,"lateness":0.0254},"2026-02-13":{"govLoss":0.002958,"uh":0.085246,"orders":55057,"couriers":3882,"adt":36.5,"hqdr":0.937823,"lateness":0.027925},"2026-02-14":{"govLoss":0.012034,"uh":0.14751,"orders":63249,"couriers":3811,"adt":40.0,"hqdr":0.924498,"lateness":0.027926},"2026-02-15":{"govLoss":0.002566,"uh":0.090436,"orders":56089,"couriers":3701,"adt":36.3,"hqdr":0.939269,"lateness":0.021207},"2026-02-16":{"govLoss":0.010502,"uh":0.120448,"orders":41281,"couriers":2818,"adt":38.0,"hqdr":0.92836,"lateness":0.033582},"2026-02-17":{"govLoss":0.009388,"uh":0.091417,"orders":42364,"couriers":3075,"adt":36.4,"hqdr":0.940581,"lateness":0.024929},"2026-02-18":{"govLoss":0.035141,"uh":0.112522,"orders":40951,"couriers":3091,"adt":36.4,"hqdr":0.934856,"lateness":0.0301},"2026-02-19":{"govLoss":0.011789,"uh":0.088559,"orders":43161,"couriers":3352,"adt":35.0,"hqdr":0.945093,"lateness":0.020089},"2026-02-20":{"govLoss":0.043302,"uh":0.113626,"orders":54681,"couriers":3823,"adt":37.2,"hqdr":0.938486,"lateness":0.026593},"2026-02-21":{"govLoss":0.016093,"uh":0.091504,"orders":59229,"couriers":3846,"adt":36.0,"hqdr":0.939486,"lateness":0.023767},"2026-02-22":{"govLoss":0.04197,"uh":0.114573,"orders":54996,"couriers":3489,"adt":37.1,"hqdr":0.938152,"lateness":0.026375},"2026-02-23":{"govLoss":0.014188,"uh":0.060688,"orders":37877,"couriers":3142,"adt":33.5,"hqdr":0.947814,"lateness":0.019086},"2026-02-24":{"govLoss":0.010442,"uh":0.054985,"orders":39057,"couriers":3322,"adt":33.0,"hqdr":0.946668,"lateness":0.018981},"2026-02-25":{"govLoss":0.017668,"uh":0.073538,"orders":42081,"couriers":3411,"adt":34.5,"hqdr":0.945553,"lateness":0.022849},"2026-02-26":{"govLoss":0.028095,"uh":0.078887,"orders":47238,"couriers":3629,"adt":34.8,"hqdr":0.943973,"lateness":0.0219},"2026-02-27":{"govLoss":0.027114,"uh":0.121261,"orders":72808,"couriers":4514,"adt":38.5,"hqdr":0.932734,"lateness":0.029856},"2026-02-28":{"govLoss":0.010285,"uh":0.110258,"orders":73734,"couriers":4337,"adt":37.6,"hqdr":0.931335,"lateness":0.027428},"2026-03-01":{"govLoss":0.012318,"uh":0.097051,"orders":64938,"couriers":3848,"adt":35.5,"hqdr":0.941095,"lateness":0.020482},"2026-03-02":{"govLoss":0.010013,"uh":0.06558,"orders":45191,"couriers":3402,"adt":34.1,"hqdr":0.942473,"lateness":0.020448},"2026-03-03":{"govLoss":0.00879,"uh":0.06283,"orders":44061,"couriers":3476,"adt":33.5,"hqdr":0.942534,"lateness":0.020368},"2026-03-04":{"govLoss":0.00679,"uh":0.057691,"orders":45483,"couriers":3623,"adt":33.0,"hqdr":0.946341,"lateness":0.017867},"2026-03-05":{"govLoss":0.008452,"uh":0.060795,"orders":46620,"couriers":3711,"adt":33.5,"hqdr":0.942342,"lateness":0.020014},"2026-03-06":{"govLoss":0.001465,"uh":0.051675,"orders":58220,"couriers":4438,"adt":34.0,"hqdr":0.947433,"lateness":0.01824},"2026-03-07":{"govLoss":0.001401,"uh":0.05383,"orders":65037,"couriers":4355,"adt":33.3,"hqdr":0.943862,"lateness":0.019817},"2026-03-08":{"govLoss":0.000855,"uh":0.034378,"orders":60457,"couriers":4178,"adt":32.0,"hqdr":0.946038,"lateness":0.016167},"2026-03-09":{"govLoss":0.000675,"uh":0.028286,"orders":39214,"couriers":3441,"adt":31.0,"hqdr":0.949855,"lateness":0.015035},"2026-03-10":{"govLoss":0.000784,"uh":0.041275,"orders":42019,"couriers":3614,"adt":31.6,"hqdr":0.948666,"lateness":0.015853},"2026-03-11":{"govLoss":0.001116,"uh":0.045311,"orders":45043,"couriers":3720,"adt":32.1,"hqdr":0.944383,"lateness":0.017762},"2026-03-12":{"govLoss":null,"uh":null,"orders":22,"couriers":3747,"adt":32.7,"hqdr":0.912568,"lateness":0.055866}},"EST":{"2026-01-01":{"govLoss":0.034566,"uh":0.120743,"orders":13289,"couriers":935,"adt":46.4,"hqdr":0.912243,"lateness":0.043735},"2026-01-02":{"govLoss":0.032827,"uh":0.131879,"orders":12733,"couriers":933,"adt":46.4,"hqdr":0.920664,"lateness":0.052081},"2026-01-03":{"govLoss":0.005673,"uh":0.081206,"orders":12562,"couriers":1002,"adt":42.2,"hqdr":0.919824,"lateness":0.051206},"2026-01-04":{"govLoss":0.00719,"uh":0.071412,"orders":11784,"couriers":949,"adt":41.4,"hqdr":0.924221,"lateness":0.048569},"2026-01-05":{"govLoss":0.006685,"uh":0.089733,"orders":11439,"couriers":930,"adt":42.4,"hqdr":0.916875,"lateness":0.053617},"2026-01-06":{"govLoss":0.001611,"uh":0.08059,"orders":12222,"couriers":1003,"adt":42.5,"hqdr":0.917345,"lateness":0.053074},"2026-01-07":{"govLoss":0.002268,"uh":0.050083,"orders":12179,"couriers":1003,"adt":41.2,"hqdr":0.924811,"lateness":0.04851},"2026-01-08":{"govLoss":0.018589,"uh":0.118596,"orders":13223,"couriers":987,"adt":43.7,"hqdr":0.914156,"lateness":0.053908},"2026-01-09":{"govLoss":0.042113,"uh":0.176366,"orders":16046,"couriers":1069,"adt":45.2,"hqdr":0.91712,"lateness":0.054456},"2026-01-10":{"govLoss":0.077611,"uh":0.21376,"orders":15502,"couriers":1023,"adt":47.0,"hqdr":0.903842,"lateness":0.066297},"2026-01-11":{"govLoss":0.117085,"uh":0.249007,"orders":12249,"couriers":870,"adt":48.5,"hqdr":0.901203,"lateness":0.06855},"2026-01-12":{"govLoss":0.077562,"uh":0.192414,"orders":11299,"couriers":857,"adt":46.1,"hqdr":0.915706,"lateness":0.055372},"2026-01-13":{"govLoss":0.004726,"uh":0.093471,"orders":12021,"couriers":973,"adt":42.6,"hqdr":0.936501,"lateness":0.036947},"2026-01-14":{"govLoss":0.003764,"uh":0.056151,"orders":12181,"couriers":1035,"adt":39.9,"hqdr":0.945271,"lateness":0.028974},"2026-01-15":{"govLoss":0.002478,"uh":0.066242,"orders":12844,"couriers":1089,"adt":41.4,"hqdr":0.942052,"lateness":0.034183},"2026-01-16":{"govLoss":0.001558,"uh":0.093564,"orders":15485,"couriers":1180,"adt":43.5,"hqdr":0.944232,"lateness":0.028397},"2026-01-17":{"govLoss":0.006402,"uh":0.077047,"orders":15114,"couriers":1174,"adt":41.5,"hqdr":0.935882,"lateness":0.033754},"2026-01-18":{"govLoss":0.005566,"uh":0.06802,"orders":13517,"couriers":1085,"adt":40.1,"hqdr":0.9414,"lateness":0.029495},"2026-01-19":{"govLoss":0.002487,"uh":0.057748,"orders":11131,"couriers":1042,"adt":36.5,"hqdr":0.953893,"lateness":0.019273},"2026-01-20":{"govLoss":0.000944,"uh":0.015432,"orders":11175,"couriers":1105,"adt":34.8,"hqdr":0.961156,"lateness":0.015289},"2026-01-21":{"govLoss":0.000231,"uh":0.01774,"orders":11707,"couriers":1155,"adt":33.8,"hqdr":0.961927,"lateness":0.01608},"2026-01-22":{"govLoss":0.00032,"uh":0.002248,"orders":11938,"couriers":1134,"adt":34.6,"hqdr":0.967348,"lateness":0.009964},"2026-01-23":{"govLoss":0.000527,"uh":0.066922,"orders":15002,"couriers":1248,"adt":40.2,"hqdr":0.953565,"lateness":0.019292},"2026-01-24":{"govLoss":0.000522,"uh":0.037282,"orders":14328,"couriers":1194,"adt":36.7,"hqdr":0.956901,"lateness":0.018092},"2026-01-25":{"govLoss":0.000743,"uh":0.053705,"orders":13192,"couriers":1073,"adt":36.9,"hqdr":0.955556,"lateness":0.017355},"2026-01-26":{"govLoss":0.001367,"uh":0.054821,"orders":10891,"couriers":1037,"adt":36.3,"hqdr":0.948706,"lateness":0.024692},"2026-01-27":{"govLoss":0.000763,"uh":0.055433,"orders":11313,"couriers":1050,"adt":35.9,"hqdr":0.956693,"lateness":0.021039},"2026-01-28":{"govLoss":0.003648,"uh":0.047682,"orders":11834,"couriers":1069,"adt":36.0,"hqdr":0.95477,"lateness":0.021476},"2026-01-29":{"govLoss":0.003486,"uh":0.0692,"orders":12631,"couriers":1032,"adt":37.5,"hqdr":0.955399,"lateness":0.022332},"2026-01-30":{"govLoss":0.002383,"uh":0.112605,"orders":15705,"couriers":1123,"adt":42.1,"hqdr":0.948389,"lateness":0.025032},"2026-01-31":{"govLoss":0.003885,"uh":0.08314,"orders":15184,"couriers":1122,"adt":40.1,"hqdr":0.94353,"lateness":0.031086},"2026-02-01":{"govLoss":0.007785,"uh":0.14532,"orders":13575,"couriers":935,"adt":41.5,"hqdr":0.939816,"lateness":0.034521},"2026-02-02":{"govLoss":0.007216,"uh":0.120528,"orders":11352,"couriers":902,"adt":38.8,"hqdr":0.947158,"lateness":0.025789},"2026-02-03":{"govLoss":0.00099,"uh":0.113941,"orders":11408,"couriers":957,"adt":38.9,"hqdr":0.946585,"lateness":0.02846},"2026-02-04":{"govLoss":0.004117,"uh":0.119605,"orders":12024,"couriers":976,"adt":39.9,"hqdr":0.946699,"lateness":0.032274},"2026-02-05":{"govLoss":0.00925,"uh":0.13987,"orders":13178,"couriers":994,"adt":40.3,"hqdr":0.941053,"lateness":0.032601},"2026-02-06":{"govLoss":0.027882,"uh":0.192991,"orders":16635,"couriers":1137,"adt":44.5,"hqdr":0.931875,"lateness":0.044527},"2026-02-07":{"govLoss":0.003422,"uh":0.153798,"orders":15892,"couriers":1049,"adt":43.7,"hqdr":0.933778,"lateness":0.038921},"2026-02-08":{"govLoss":0.019849,"uh":0.175608,"orders":13979,"couriers":961,"adt":43.1,"hqdr":0.931716,"lateness":0.03633},"2026-02-09":{"govLoss":0.004692,"uh":0.111461,"orders":11920,"couriers":945,"adt":38.2,"hqdr":0.945973,"lateness":0.027512},"2026-02-10":{"govLoss":0.002467,"uh":0.123131,"orders":12525,"couriers":1024,"adt":37.3,"hqdr":0.951864,"lateness":0.025862},"2026-02-11":{"govLoss":0.003575,"uh":0.101238,"orders":12558,"couriers":1038,"adt":37.6,"hqdr":0.951054,"lateness":0.024908},"2026-02-12":{"govLoss":0.00109,"uh":0.110006,"orders":13126,"couriers":1070,"adt":36.4,"hqdr":0.950342,"lateness":0.022343},"2026-02-13":{"govLoss":0.002778,"uh":0.152338,"orders":15433,"couriers":1154,"adt":42.0,"hqdr":0.931381,"lateness":0.040991},"2026-02-14":{"govLoss":0.0105,"uh":0.115489,"orders":18806,"couriers":1323,"adt":43.5,"hqdr":0.920779,"lateness":0.037994},"2026-02-15":{"govLoss":0.014828,"uh":0.169341,"orders":13858,"couriers":990,"adt":43.3,"hqdr":0.931321,"lateness":0.037158},"2026-02-16":{"govLoss":0.002898,"uh":0.149945,"orders":11634,"couriers":914,"adt":38.7,"hqdr":0.938765,"lateness":0.032361},"2026-02-17":{"govLoss":0.000697,"uh":0.114123,"orders":12003,"couriers":991,"adt":37.5,"hqdr":0.949473,"lateness":0.025738},"2026-02-18":{"govLoss":0.000809,"uh":0.076543,"orders":11916,"couriers":1026,"adt":35.5,"hqdr":0.961333,"lateness":0.01683},"2026-02-19":{"govLoss":0.000355,"uh":0.09392,"orders":12436,"couriers":1045,"adt":36.9,"hqdr":0.947247,"lateness":0.024115},"2026-02-20":{"govLoss":0.0,"uh":0.099716,"orders":14636,"couriers":1199,"adt":38.9,"hqdr":0.951381,"lateness":0.024912},"2026-02-21":{"govLoss":0.000817,"uh":0.060533,"orders":13413,"couriers":1114,"adt":36.4,"hqdr":0.948533,"lateness":0.021942},"2026-02-22":{"govLoss":0.002994,"uh":0.083926,"orders":12510,"couriers":1035,"adt":37.3,"hqdr":0.948176,"lateness":0.027118},"2026-02-23":{"govLoss":0.001583,"uh":0.078615,"orders":11395,"couriers":1012,"adt":37.8,"hqdr":0.939617,"lateness":0.03169},"2026-02-24":{"govLoss":0.004653,"uh":0.063484,"orders":10276,"couriers":931,"adt":35.9,"hqdr":0.936446,"lateness":0.025209},"2026-02-25":{"govLoss":0.001326,"uh":0.05356,"orders":10623,"couriers":971,"adt":34.7,"hqdr":0.960112,"lateness":0.018791},"2026-02-26":{"govLoss":0.003478,"uh":0.121484,"orders":12067,"couriers":998,"adt":39.1,"hqdr":0.940727,"lateness":0.036288},"2026-02-27":{"govLoss":0.003493,"uh":0.082506,"orders":14532,"couriers":1175,"adt":38.7,"hqdr":0.951225,"lateness":0.024189},"2026-02-28":{"govLoss":0.001278,"uh":0.062478,"orders":14012,"couriers":1126,"adt":37.4,"hqdr":0.946907,"lateness":0.027294},"2026-03-01":{"govLoss":0.002852,"uh":0.124757,"orders":12523,"couriers":952,"adt":39.2,"hqdr":0.946681,"lateness":0.027787},"2026-03-02":{"govLoss":0.0,"uh":0.058698,"orders":10476,"couriers":982,"adt":34.9,"hqdr":0.95163,"lateness":0.022815},"2026-03-03":{"govLoss":0.000261,"uh":0.036696,"orders":10596,"couriers":1002,"adt":33.5,"hqdr":0.957039,"lateness":0.014275},"2026-03-04":{"govLoss":0.000626,"uh":0.050184,"orders":11172,"couriers":1005,"adt":34.7,"hqdr":0.954723,"lateness":0.020025},"2026-03-05":{"govLoss":0.000289,"uh":0.078602,"orders":12553,"couriers":1018,"adt":36.6,"hqdr":0.944497,"lateness":0.027066},"2026-03-06":{"govLoss":0.034099,"uh":0.138261,"orders":15564,"couriers":1107,"adt":42.2,"hqdr":0.933541,"lateness":0.039753},"2026-03-07":{"govLoss":0.012944,"uh":0.131517,"orders":15118,"couriers":1030,"adt":42.0,"hqdr":0.932592,"lateness":0.039098},"2026-03-08":{"govLoss":0.006024,"uh":0.072914,"orders":16905,"couriers":1219,"adt":40.8,"hqdr":0.925388,"lateness":0.035225},"2026-03-09":{"govLoss":0.003173,"uh":0.121607,"orders":11785,"couriers":952,"adt":37.8,"hqdr":0.94401,"lateness":0.029402},"2026-03-10":{"govLoss":0.002942,"uh":0.074867,"orders":11489,"couriers":984,"adt":36.9,"hqdr":0.947595,"lateness":0.02636},"2026-03-11":{"govLoss":0.003264,"uh":0.079736,"orders":11845,"couriers":1015,"adt":36.3,"hqdr":0.940261,"lateness":0.030339},"2026-03-12":{"govLoss":null,"uh":null,"orders":7,"couriers":1036,"adt":37.0,"hqdr":0.953488,"lateness":0.046512}},"FIN":{"2026-01-01":{"govLoss":0.006192,"uh":0.049783,"orders":87633,"couriers":3998,"adt":39.1,"hqdr":0.939424,"lateness":0.02826},"2026-01-02":{"govLoss":0.002,"uh":0.05771,"orders":69330,"couriers":3904,"adt":39.4,"hqdr":0.928908,"lateness":0.050271},"2026-01-03":{"govLoss":0.001301,"uh":0.033034,"orders":64268,"couriers":3912,"adt":37.5,"hqdr":0.928232,"lateness":0.052048},"2026-01-04":{"govLoss":0.001115,"uh":0.042687,"orders":64618,"couriers":3777,"adt":37.7,"hqdr":0.926888,"lateness":0.05429},"2026-01-05":{"govLoss":0.002176,"uh":0.048012,"orders":62645,"couriers":3725,"adt":39.4,"hqdr":0.924077,"lateness":0.054647},"2026-01-06":{"govLoss":0.001183,"uh":0.036112,"orders":58475,"couriers":3835,"adt":36.5,"hqdr":0.936314,"lateness":0.035246},"2026-01-07":{"govLoss":0.000881,"uh":0.036203,"orders":53381,"couriers":3716,"adt":35.0,"hqdr":0.950213,"lateness":0.031119},"2026-01-08":{"govLoss":0.001472,"uh":0.033158,"orders":56036,"couriers":3834,"adt":34.6,"hqdr":0.954266,"lateness":0.027842},"2026-01-09":{"govLoss":0.002517,"uh":0.087186,"orders":73281,"couriers":4008,"adt":37.4,"hqdr":0.947138,"lateness":0.033434},"2026-01-10":{"govLoss":0.001815,"uh":0.045002,"orders":70968,"couriers":3997,"adt":36.4,"hqdr":0.952638,"lateness":0.028138},"2026-01-11":{"govLoss":0.001433,"uh":0.045049,"orders":67267,"couriers":3968,"adt":35.4,"hqdr":0.952075,"lateness":0.028693},"2026-01-12":{"govLoss":0.000755,"uh":0.026186,"orders":52132,"couriers":3797,"adt":33.9,"hqdr":0.957056,"lateness":0.02435},"2026-01-13":{"govLoss":0.000221,"uh":0.020348,"orders":51313,"couriers":3798,"adt":33.4,"hqdr":0.957282,"lateness":0.024888},"2026-01-14":{"govLoss":0.0007,"uh":0.027687,"orders":54770,"couriers":3900,"adt":33.6,"hqdr":0.954955,"lateness":0.025811},"2026-01-15":{"govLoss":0.001666,"uh":0.059117,"orders":62212,"couriers":3901,"adt":36.9,"hqdr":0.946914,"lateness":0.033535},"2026-01-16":{"govLoss":0.003788,"uh":0.113205,"orders":73919,"couriers":3931,"adt":38.9,"hqdr":0.942947,"lateness":0.036712},"2026-01-17":{"govLoss":0.00067,"uh":0.057877,"orders":72198,"couriers":3929,"adt":37.1,"hqdr":0.943303,"lateness":0.035708},"2026-01-18":{"govLoss":0.000418,"uh":0.050615,"orders":69073,"couriers":3937,"adt":35.8,"hqdr":0.95383,"lateness":0.027599},"2026-01-19":{"govLoss":0.000457,"uh":0.027623,"orders":52710,"couriers":3733,"adt":33.9,"hqdr":0.959152,"lateness":0.022287},"2026-01-20":{"govLoss":0.000655,"uh":0.030062,"orders":52194,"couriers":3780,"adt":33.6,"hqdr":0.960278,"lateness":0.020312},"2026-01-21":{"govLoss":0.001053,"uh":0.028632,"orders":55151,"couriers":3855,"adt":33.0,"hqdr":0.957767,"lateness":0.023625},"2026-01-22":{"govLoss":0.000522,"uh":0.027807,"orders":57432,"couriers":3915,"adt":33.8,"hqdr":0.959436,"lateness":0.022345},"2026-01-23":{"govLoss":0.001857,"uh":0.074856,"orders":74723,"couriers":4127,"adt":36.7,"hqdr":0.953086,"lateness":0.028425},"2026-01-24":{"govLoss":0.000235,"uh":0.04767,"orders":73660,"couriers":4020,"adt":35.8,"hqdr":0.949529,"lateness":0.031119},"2026-01-25":{"govLoss":0.000469,"uh":0.056578,"orders":71187,"couriers":3954,"adt":35.4,"hqdr":0.952893,"lateness":0.028488},"2026-01-26":{"govLoss":0.000524,"uh":0.032298,"orders":53814,"couriers":3802,"adt":33.8,"hqdr":0.956933,"lateness":0.024357},"2026-01-27":{"govLoss":0.000184,"uh":0.021642,"orders":53713,"couriers":3814,"adt":32.7,"hqdr":0.961651,"lateness":0.021089},"2026-01-28":{"govLoss":0.000409,"uh":0.035664,"orders":56518,"couriers":3843,"adt":33.3,"hqdr":0.957919,"lateness":0.023636},"2026-01-29":{"govLoss":0.000279,"uh":0.03698,"orders":57948,"couriers":3829,"adt":33.3,"hqdr":0.95925,"lateness":0.021266},"2026-01-30":{"govLoss":0.001501,"uh":0.11558,"orders":77814,"couriers":3969,"adt":37.5,"hqdr":0.950502,"lateness":0.030064},"2026-01-31":{"govLoss":0.001019,"uh":0.091638,"orders":75646,"couriers":3916,"adt":36.7,"hqdr":0.945215,"lateness":0.033513},"2026-02-01":{"govLoss":0.002171,"uh":0.15636,"orders":75027,"couriers":3559,"adt":38.0,"hqdr":0.942714,"lateness":0.038036},"2026-02-02":{"govLoss":0.004775,"uh":0.121859,"orders":63801,"couriers":3648,"adt":37.6,"hqdr":0.946221,"lateness":0.033924},"2026-02-03":{"govLoss":0.001081,"uh":0.07089,"orders":59995,"couriers":3673,"adt":34.9,"hqdr":0.954555,"lateness":0.026555},"2026-02-04":{"govLoss":0.001374,"uh":0.061769,"orders":60273,"couriers":3754,"adt":34.3,"hqdr":0.953967,"lateness":0.027681},"2026-02-05":{"govLoss":0.000594,"uh":0.056855,"orders":61524,"couriers":3835,"adt":33.9,"hqdr":0.955091,"lateness":0.027453},"2026-02-06":{"govLoss":0.002766,"uh":0.121202,"orders":77758,"couriers":3982,"adt":35.5,"hqdr":0.952691,"lateness":0.028652},"2026-02-07":{"govLoss":0.000625,"uh":0.071731,"orders":75600,"couriers":3975,"adt":34.3,"hqdr":0.953899,"lateness":0.026386},"2026-02-08":{"govLoss":0.000698,"uh":0.090269,"orders":74219,"couriers":3885,"adt":34.2,"hqdr":0.954769,"lateness":0.025946},"2026-02-09":{"govLoss":0.000417,"uh":0.037555,"orders":56289,"couriers":3758,"adt":32.2,"hqdr":0.959555,"lateness":0.023006},"2026-02-10":{"govLoss":0.00107,"uh":0.049083,"orders":57670,"couriers":3789,"adt":32.6,"hqdr":0.958028,"lateness":0.023799},"2026-02-11":{"govLoss":0.000901,"uh":0.071852,"orders":60995,"couriers":3800,"adt":33.8,"hqdr":0.954429,"lateness":0.027708},"2026-02-12":{"govLoss":0.00056,"uh":0.070657,"orders":62504,"couriers":3841,"adt":33.6,"hqdr":0.95375,"lateness":0.028344},"2026-02-13":{"govLoss":0.001814,"uh":0.142412,"orders":82795,"couriers":4122,"adt":36.8,"hqdr":0.94329,"lateness":0.036588},"2026-02-14":{"govLoss":0.001151,"uh":0.12171,"orders":85221,"couriers":4139,"adt":37.1,"hqdr":0.949939,"lateness":0.027423},"2026-02-15":{"govLoss":0.001258,"uh":0.142693,"orders":78127,"couriers":3941,"adt":35.8,"hqdr":0.947261,"lateness":0.03354},"2026-02-16":{"govLoss":0.001023,"uh":0.0789,"orders":59533,"couriers":3640,"adt":33.7,"hqdr":0.952441,"lateness":0.02629},"2026-02-17":{"govLoss":0.000511,"uh":0.046331,"orders":57476,"couriers":3781,"adt":32.8,"hqdr":0.954098,"lateness":0.022033},"2026-02-18":{"govLoss":0.000677,"uh":0.079895,"orders":61153,"couriers":3858,"adt":33.5,"hqdr":0.951138,"lateness":0.028064},"2026-02-19":{"govLoss":0.000487,"uh":0.055505,"orders":60999,"couriers":3962,"adt":32.8,"hqdr":0.960289,"lateness":0.021798},"2026-02-20":{"govLoss":0.009133,"uh":0.105559,"orders":76169,"couriers":4153,"adt":35.1,"hqdr":0.951374,"lateness":0.030232},"2026-02-21":{"govLoss":0.001086,"uh":0.059831,"orders":74983,"couriers":4134,"adt":33.6,"hqdr":0.955869,"lateness":0.024557},"2026-02-22":{"govLoss":0.001936,"uh":0.096498,"orders":73843,"couriers":4019,"adt":35.5,"hqdr":0.945064,"lateness":0.035741},"2026-02-23":{"govLoss":0.000815,"uh":0.039395,"orders":56790,"couriers":3973,"adt":32.7,"hqdr":0.960994,"lateness":0.021974},"2026-02-24":{"govLoss":0.000748,"uh":0.034826,"orders":56408,"couriers":4038,"adt":32.3,"hqdr":0.961385,"lateness":0.021426},"2026-02-25":{"govLoss":0.000798,"uh":0.041588,"orders":58923,"couriers":4032,"adt":32.3,"hqdr":0.957949,"lateness":0.023313},"2026-02-26":{"govLoss":0.00762,"uh":0.120298,"orders":67757,"couriers":3927,"adt":36.2,"hqdr":0.937307,"lateness":0.043403},"2026-02-27":{"govLoss":0.008008,"uh":0.147031,"orders":83849,"couriers":4265,"adt":37.6,"hqdr":0.937401,"lateness":0.043539},"2026-02-28":{"govLoss":0.001363,"uh":0.104323,"orders":82269,"couriers":4210,"adt":35.8,"hqdr":0.943671,"lateness":0.036773},"2026-03-01":{"govLoss":0.002959,"uh":0.162716,"orders":82776,"couriers":3910,"adt":36.4,"hqdr":0.940571,"lateness":0.039262},"2026-03-02":{"govLoss":0.000554,"uh":0.085116,"orders":65885,"couriers":4019,"adt":33.8,"hqdr":0.949812,"lateness":0.030121},"2026-03-03":{"govLoss":0.00077,"uh":0.05775,"orders":62481,"couriers":4020,"adt":33.0,"hqdr":0.955115,"lateness":0.025983},"2026-03-04":{"govLoss":0.00023,"uh":0.043445,"orders":63040,"couriers":4161,"adt":32.6,"hqdr":0.955358,"lateness":0.026031},"2026-03-05":{"govLoss":0.000544,"uh":0.038739,"orders":63353,"couriers":4209,"adt":32.5,"hqdr":0.95263,"lateness":0.027505},"2026-03-06":{"govLoss":0.0006,"uh":0.058244,"orders":78787,"couriers":4482,"adt":33.9,"hqdr":0.953068,"lateness":0.027931},"2026-03-07":{"govLoss":0.000317,"uh":0.039661,"orders":77177,"couriers":4361,"adt":33.8,"hqdr":0.948087,"lateness":0.030771},"2026-03-08":{"govLoss":0.000839,"uh":0.062465,"orders":83389,"couriers":4389,"adt":34.7,"hqdr":0.946902,"lateness":0.030626},"2026-03-09":{"govLoss":0.000618,"uh":0.022052,"orders":59504,"couriers":4196,"adt":31.8,"hqdr":0.959895,"lateness":0.022032},"2026-03-10":{"govLoss":0.000824,"uh":0.018265,"orders":57996,"couriers":4211,"adt":31.8,"hqdr":0.956567,"lateness":0.025832},"2026-03-11":{"govLoss":0.001163,"uh":0.025707,"orders":61336,"couriers":4267,"adt":31.5,"hqdr":0.952164,"lateness":0.024704},"2026-03-12":{"govLoss":null,"uh":null,"orders":29,"couriers":4337,"adt":31.9,"hqdr":0.958491,"lateness":0.015385},"2026-03-28":{"govLoss":null,"uh":null,"orders":0,"couriers":0,"adt":null,"hqdr":null,"lateness":null}},"ISL":{"2026-01-01":{"govLoss":0.000122,"uh":0.023121,"orders":3389,"couriers":204,"adt":41.4,"hqdr":0.914971,"lateness":0.032678},"2026-01-02":{"govLoss":0.003533,"uh":0.043188,"orders":4125,"couriers":240,"adt":36.1,"hqdr":0.917189,"lateness":0.037405},"2026-01-03":{"govLoss":0.000118,"uh":0.035854,"orders":4229,"couriers":235,"adt":35.6,"hqdr":0.917433,"lateness":0.038142},"2026-01-04":{"govLoss":0.0,"uh":0.033251,"orders":3819,"couriers":234,"adt":35.6,"hqdr":0.914708,"lateness":0.040945},"2026-01-05":{"govLoss":0.000987,"uh":0.004368,"orders":3142,"couriers":225,"adt":32.9,"hqdr":0.920039,"lateness":0.030917},"2026-01-06":{"govLoss":0.004128,"uh":0.032473,"orders":3100,"couriers":227,"adt":30.9,"hqdr":0.942385,"lateness":0.020174},"2026-01-07":{"govLoss":0.000793,"uh":0.041652,"orders":3188,"couriers":224,"adt":29.6,"hqdr":0.959057,"lateness":0.009728},"2026-01-08":{"govLoss":0.000707,"uh":0.028149,"orders":3217,"couriers":234,"adt":29.1,"hqdr":0.959646,"lateness":0.007073},"2026-01-09":{"govLoss":0.003605,"uh":0.052574,"orders":3746,"couriers":243,"adt":31.1,"hqdr":0.953018,"lateness":0.009953},"2026-01-10":{"govLoss":0.002393,"uh":0.070485,"orders":4252,"couriers":260,"adt":31.5,"hqdr":0.943953,"lateness":0.00894},"2026-01-11":{"govLoss":0.0,"uh":0.045123,"orders":3714,"couriers":242,"adt":30.2,"hqdr":0.950164,"lateness":0.010762},"2026-01-12":{"govLoss":0.003412,"uh":0.01863,"orders":2930,"couriers":215,"adt":28.0,"hqdr":0.963446,"lateness":0.007421},"2026-01-13":{"govLoss":0.001732,"uh":0.007611,"orders":2825,"couriers":240,"adt":27.5,"hqdr":0.961367,"lateness":0.004591},"2026-01-14":{"govLoss":0.004412,"uh":0.007468,"orders":2980,"couriers":249,"adt":27.9,"hqdr":0.962702,"lateness":0.00506},"2026-01-15":{"govLoss":0.00123,"uh":0.020536,"orders":3250,"couriers":252,"adt":28.5,"hqdr":0.961576,"lateness":0.006293},"2026-01-16":{"govLoss":0.000802,"uh":0.070838,"orders":4002,"couriers":254,"adt":31.0,"hqdr":0.952639,"lateness":0.008934},"2026-01-17":{"govLoss":0.003145,"uh":0.060456,"orders":4323,"couriers":259,"adt":30.4,"hqdr":0.946158,"lateness":0.007852},"2026-01-18":{"govLoss":0.000568,"uh":0.04661,"orders":4130,"couriers":250,"adt":31.6,"hqdr":0.955739,"lateness":0.009771},"2026-01-19":{"govLoss":0.001402,"uh":0.000782,"orders":2748,"couriers":229,"adt":26.2,"hqdr":0.96238,"lateness":0.006709},"2026-01-20":{"govLoss":0.002008,"uh":0.015708,"orders":2868,"couriers":234,"adt":28.7,"hqdr":0.959229,"lateness":0.009506},"2026-01-21":{"govLoss":0.0,"uh":0.000353,"orders":2890,"couriers":248,"adt":26.5,"hqdr":0.949335,"lateness":0.008919},"2026-01-22":{"govLoss":0.000162,"uh":0.008343,"orders":3131,"couriers":249,"adt":27.4,"hqdr":0.960283,"lateness":0.006565},"2026-01-23":{"govLoss":0.0,"uh":0.056797,"orders":4008,"couriers":267,"adt":29.7,"hqdr":0.945275,"lateness":0.013562},"2026-01-24":{"govLoss":4.2e-05,"uh":0.022834,"orders":4067,"couriers":284,"adt":29.0,"hqdr":0.952132,"lateness":0.007857},"2026-01-25":{"govLoss":0.003855,"uh":0.014508,"orders":3868,"couriers":266,"adt":27.8,"hqdr":0.953661,"lateness":0.008185},"2026-01-26":{"govLoss":0.000958,"uh":0.001443,"orders":2665,"couriers":243,"adt":25.3,"hqdr":0.972167,"lateness":0.003648},"2026-01-27":{"govLoss":0.0,"uh":0.00172,"orders":2737,"couriers":250,"adt":25.9,"hqdr":0.964824,"lateness":0.008692},"2026-01-28":{"govLoss":0.0,"uh":0.003943,"orders":3022,"couriers":253,"adt":26.7,"hqdr":0.951686,"lateness":0.009702},"2026-01-29":{"govLoss":0.000512,"uh":0.003069,"orders":2943,"couriers":248,"adt":27.4,"hqdr":0.958527,"lateness":0.008076},"2026-01-30":{"govLoss":0.001453,"uh":0.08987,"orders":5056,"couriers":299,"adt":32.7,"hqdr":0.927588,"lateness":0.03385},"2026-01-31":{"govLoss":0.000488,"uh":0.07074,"orders":5067,"couriers":303,"adt":30.9,"hqdr":0.933635,"lateness":0.016967},"2026-02-01":{"govLoss":0.0,"uh":0.044351,"orders":5076,"couriers":276,"adt":30.2,"hqdr":0.933034,"lateness":0.015802},"2026-02-02":{"govLoss":0.000764,"uh":0.00476,"orders":3508,"couriers":257,"adt":27.7,"hqdr":0.950911,"lateness":0.01155},"2026-02-03":{"govLoss":0.0,"uh":0.004409,"orders":3345,"couriers":259,"adt":27.8,"hqdr":0.950109,"lateness":0.010625},"2026-02-04":{"govLoss":0.001563,"uh":0.014175,"orders":3518,"couriers":262,"adt":28.2,"hqdr":0.941125,"lateness":0.014616},"2026-02-05":{"govLoss":0.000968,"uh":0.016541,"orders":3589,"couriers":263,"adt":28.7,"hqdr":0.94608,"lateness":0.01538},"2026-02-06":{"govLoss":0.002042,"uh":0.05587,"orders":4353,"couriers":285,"adt":30.6,"hqdr":0.934398,"lateness":0.023191},"2026-02-07":{"govLoss":0.0,"uh":0.060846,"orders":4655,"couriers":287,"adt":29.3,"hqdr":0.936961,"lateness":0.019081},"2026-02-08":{"govLoss":0.0,"uh":0.024975,"orders":4330,"couriers":267,"adt":29.0,"hqdr":0.944174,"lateness":0.014416},"2026-02-09":{"govLoss":0.000871,"uh":0.000654,"orders":3100,"couriers":238,"adt":26.9,"hqdr":0.959039,"lateness":0.009736},"2026-02-10":{"govLoss":0.0,"uh":0.000417,"orders":2871,"couriers":236,"adt":26.8,"hqdr":0.959221,"lateness":0.01055},"2026-02-11":{"govLoss":0.000272,"uh":0.004844,"orders":3141,"couriers":248,"adt":26.6,"hqdr":0.954638,"lateness":0.011134},"2026-02-12":{"govLoss":0.0,"uh":0.020548,"orders":3250,"couriers":257,"adt":26.6,"hqdr":0.952257,"lateness":0.012701},"2026-02-13":{"govLoss":0.0,"uh":0.020428,"orders":3818,"couriers":270,"adt":30.5,"hqdr":0.936056,"lateness":0.028108},"2026-02-14":{"govLoss":0.000528,"uh":0.066501,"orders":4522,"couriers":259,"adt":33.4,"hqdr":0.910431,"lateness":0.038573},"2026-02-15":{"govLoss":0.001593,"uh":0.019358,"orders":3752,"couriers":251,"adt":29.4,"hqdr":0.946838,"lateness":0.016436},"2026-02-16":{"govLoss":0.0015,"uh":0.003328,"orders":2729,"couriers":211,"adt":27.9,"hqdr":0.951475,"lateness":0.02023},"2026-02-17":{"govLoss":0.001252,"uh":0.002812,"orders":3054,"couriers":223,"adt":29.0,"hqdr":0.947314,"lateness":0.022727},"2026-02-18":{"govLoss":0.001576,"uh":0.043805,"orders":3548,"couriers":238,"adt":32.0,"hqdr":0.931434,"lateness":0.025822},"2026-02-19":{"govLoss":0.000667,"uh":0.012112,"orders":3435,"couriers":256,"adt":30.5,"hqdr":0.939117,"lateness":0.027171},"2026-02-20":{"govLoss":0.0,"uh":0.029153,"orders":3686,"couriers":256,"adt":31.0,"hqdr":0.926571,"lateness":0.025901},"2026-02-21":{"govLoss":0.00019,"uh":0.019063,"orders":4188,"couriers":258,"adt":30.4,"hqdr":0.931026,"lateness":0.024352},"2026-02-22":{"govLoss":0.000477,"uh":0.041937,"orders":4080,"couriers":254,"adt":33.0,"hqdr":0.907778,"lateness":0.041843},"2026-02-23":{"govLoss":0.0,"uh":0.000607,"orders":2823,"couriers":222,"adt":28.3,"hqdr":0.947388,"lateness":0.016807},"2026-02-24":{"govLoss":0.0,"uh":0.00139,"orders":2818,"couriers":235,"adt":28.7,"hqdr":0.95206,"lateness":0.014231},"2026-02-25":{"govLoss":0.001905,"uh":0.056686,"orders":3235,"couriers":226,"adt":33.7,"hqdr":0.937807,"lateness":0.033221},"2026-02-26":{"govLoss":0.001753,"uh":0.058489,"orders":3514,"couriers":240,"adt":32.8,"hqdr":0.930818,"lateness":0.036263},"2026-02-27":{"govLoss":0.010743,"uh":0.129918,"orders":5226,"couriers":258,"adt":38.2,"hqdr":0.90107,"lateness":0.060397},"2026-02-28":{"govLoss":0.065511,"uh":0.152349,"orders":5230,"couriers":250,"adt":38.9,"hqdr":0.892698,"lateness":0.061538},"2026-03-01":{"govLoss":0.026714,"uh":0.106151,"orders":5253,"couriers":242,"adt":35.6,"hqdr":0.917262,"lateness":0.036311},"2026-03-02":{"govLoss":null,"uh":0.045667,"orders":3766,"couriers":215,"adt":33.1,"hqdr":0.919097,"lateness":0.034315},"2026-03-03":{"govLoss":0.003649,"uh":0.065088,"orders":3904,"couriers":228,"adt":32.9,"hqdr":0.926369,"lateness":0.031965},"2026-03-04":{"govLoss":0.001287,"uh":0.054639,"orders":3768,"couriers":234,"adt":32.7,"hqdr":0.937743,"lateness":0.029118},"2026-03-05":{"govLoss":0.0,"uh":0.052917,"orders":3787,"couriers":227,"adt":33.2,"hqdr":0.928434,"lateness":0.031755},"2026-03-06":{"govLoss":0.018396,"uh":0.112895,"orders":4756,"couriers":245,"adt":35.9,"hqdr":0.910441,"lateness":0.053609},"2026-03-07":{"govLoss":0.003227,"uh":0.070655,"orders":5193,"couriers":258,"adt":35.0,"hqdr":0.92198,"lateness":0.03931},"2026-03-08":{"govLoss":0.009038,"uh":0.064654,"orders":4498,"couriers":243,"adt":33.8,"hqdr":0.91777,"lateness":0.030825},"2026-03-09":{"govLoss":0.001507,"uh":0.010343,"orders":3285,"couriers":222,"adt":31.8,"hqdr":0.94305,"lateness":0.025058},"2026-03-10":{"govLoss":0.0,"uh":0.000864,"orders":3018,"couriers":228,"adt":30.4,"hqdr":0.937608,"lateness":0.020878},"2026-03-11":{"govLoss":0.0,"uh":0.003098,"orders":3087,"couriers":251,"adt":29.7,"hqdr":0.944951,"lateness":0.019819},"2026-03-12":{"govLoss":null,"uh":null,"orders":0,"couriers":236,"adt":29.0,"hqdr":null,"lateness":null}},"LTU":{"2026-01-01":{"govLoss":0.072219,"uh":0.213895,"orders":25388,"couriers":1927,"adt":52.3,"hqdr":0.878975,"lateness":0.067232},"2026-01-02":{"govLoss":0.093723,"uh":0.239723,"orders":19414,"couriers":1699,"adt":47.8,"hqdr":0.913656,"lateness":0.045464},"2026-01-03":{"govLoss":0.014979,"uh":0.147572,"orders":18193,"couriers":1673,"adt":41.9,"hqdr":0.883123,"lateness":0.039268},"2026-01-04":{"govLoss":0.026073,"uh":0.164833,"orders":17095,"couriers":1559,"adt":41.4,"hqdr":0.927382,"lateness":0.034487},"2026-01-05":{"govLoss":0.027608,"uh":0.153844,"orders":15203,"couriers":1575,"adt":40.5,"hqdr":0.918986,"lateness":0.041088},"2026-01-06":{"govLoss":0.024727,"uh":0.178616,"orders":15485,"couriers":1589,"adt":43.2,"hqdr":0.910814,"lateness":0.055016},"2026-01-07":{"govLoss":0.00373,"uh":0.108432,"orders":16210,"couriers":1735,"adt":38.4,"hqdr":0.935484,"lateness":0.030833},"2026-01-08":{"govLoss":0.020049,"uh":0.169786,"orders":17229,"couriers":1665,"adt":41.4,"hqdr":0.93141,"lateness":0.038116},"2026-01-09":{"govLoss":0.319001,"uh":0.456672,"orders":13362,"couriers":1283,"adt":60.0,"hqdr":0.784086,"lateness":0.17851},"2026-01-10":{"govLoss":0.086706,"uh":0.269403,"orders":19176,"couriers":1589,"adt":50.2,"hqdr":0.890543,"lateness":0.071672},"2026-01-11":{"govLoss":0.031319,"uh":0.172006,"orders":17110,"couriers":1653,"adt":44.0,"hqdr":0.919177,"lateness":0.044524},"2026-01-12":{"govLoss":0.041079,"uh":0.207604,"orders":14643,"couriers":1562,"adt":44.7,"hqdr":0.910519,"lateness":0.048455},"2026-01-13":{"govLoss":0.010887,"uh":0.156137,"orders":15852,"couriers":1698,"adt":41.4,"hqdr":0.927856,"lateness":0.039794},"2026-01-14":{"govLoss":0.001784,"uh":0.140024,"orders":16904,"couriers":1792,"adt":39.2,"hqdr":0.931936,"lateness":0.036254},"2026-01-15":{"govLoss":0.004709,"uh":0.163467,"orders":18183,"couriers":1830,"adt":40.6,"hqdr":0.934489,"lateness":0.036636},"2026-01-16":{"govLoss":0.023536,"uh":0.204464,"orders":23195,"couriers":1995,"adt":45.5,"hqdr":0.927616,"lateness":0.039747},"2026-01-17":{"govLoss":0.007706,"uh":0.138368,"orders":20484,"couriers":1908,"adt":42.2,"hqdr":0.926021,"lateness":0.038273},"2026-01-18":{"govLoss":0.005447,"uh":0.108752,"orders":17741,"couriers":1738,"adt":39.5,"hqdr":0.932987,"lateness":0.028341},"2026-01-19":{"govLoss":0.004463,"uh":0.107342,"orders":15054,"couriers":1695,"adt":37.0,"hqdr":0.941091,"lateness":0.024899},"2026-01-20":{"govLoss":0.004569,"uh":0.097488,"orders":15989,"couriers":1790,"adt":37.3,"hqdr":0.936227,"lateness":0.031956},"2026-01-21":{"govLoss":0.002994,"uh":0.05432,"orders":16369,"couriers":1887,"adt":35.9,"hqdr":0.947262,"lateness":0.026299},"2026-01-22":{"govLoss":0.001451,"uh":0.079044,"orders":17685,"couriers":1954,"adt":36.4,"hqdr":0.942573,"lateness":0.025951},"2026-01-23":{"govLoss":0.005874,"uh":0.162447,"orders":22822,"couriers":2108,"adt":42.8,"hqdr":0.932199,"lateness":0.038652},"2026-01-24":{"govLoss":0.001085,"uh":0.10464,"orders":20731,"couriers":1959,"adt":38.9,"hqdr":0.93519,"lateness":0.032168},"2026-01-25":{"govLoss":0.003169,"uh":0.084787,"orders":18074,"couriers":1820,"adt":38.1,"hqdr":0.94117,"lateness":0.026962},"2026-01-26":{"govLoss":0.002763,"uh":0.062715,"orders":15435,"couriers":1842,"adt":35.7,"hqdr":0.943993,"lateness":0.027951},"2026-01-27":{"govLoss":0.006697,"uh":0.115324,"orders":16264,"couriers":1742,"adt":38.6,"hqdr":0.933991,"lateness":0.036881},"2026-01-28":{"govLoss":0.028732,"uh":0.179582,"orders":16401,"couriers":1743,"adt":41.6,"hqdr":0.915708,"lateness":0.054495},"2026-01-29":{"govLoss":0.009652,"uh":0.136523,"orders":17010,"couriers":1815,"adt":38.9,"hqdr":0.93082,"lateness":0.038475},"2026-01-30":{"govLoss":0.015338,"uh":0.202337,"orders":22425,"couriers":2024,"adt":46.9,"hqdr":0.917144,"lateness":0.051105},"2026-01-31":{"govLoss":0.014802,"uh":0.171931,"orders":20147,"couriers":1847,"adt":41.5,"hqdr":0.924317,"lateness":0.038489},"2026-02-01":{"govLoss":0.037407,"uh":0.226633,"orders":18386,"couriers":1560,"adt":43.8,"hqdr":0.923027,"lateness":0.043601},"2026-02-02":{"govLoss":0.066771,"uh":0.229223,"orders":15370,"couriers":1444,"adt":42.2,"hqdr":0.923391,"lateness":0.043283},"2026-02-03":{"govLoss":0.00695,"uh":0.181416,"orders":16066,"couriers":1688,"adt":39.9,"hqdr":0.931077,"lateness":0.038193},"2026-02-04":{"govLoss":0.005319,"uh":0.152271,"orders":15820,"couriers":1709,"adt":40.5,"hqdr":0.919794,"lateness":0.046923},"2026-02-05":{"govLoss":0.005606,"uh":0.159222,"orders":16884,"couriers":1754,"adt":40.1,"hqdr":0.927566,"lateness":0.044761},"2026-02-06":{"govLoss":0.025477,"uh":0.209139,"orders":22284,"couriers":2056,"adt":45.4,"hqdr":0.906306,"lateness":0.062814},"2026-02-07":{"govLoss":0.005453,"uh":0.141323,"orders":20239,"couriers":1925,"adt":40.9,"hqdr":0.919491,"lateness":0.046391},"2026-02-08":{"govLoss":0.003346,"uh":0.129214,"orders":17480,"couriers":1750,"adt":39.7,"hqdr":0.928847,"lateness":0.038392},"2026-02-09":{"govLoss":0.004568,"uh":0.159143,"orders":14860,"couriers":1631,"adt":37.8,"hqdr":0.935302,"lateness":0.036173},"2026-02-10":{"govLoss":0.004305,"uh":0.1504,"orders":15999,"couriers":1728,"adt":37.5,"hqdr":0.9335,"lateness":0.036039},"2026-02-11":{"govLoss":0.000644,"uh":0.11409,"orders":16620,"couriers":1848,"adt":36.8,"hqdr":0.939844,"lateness":0.030584},"2026-02-12":{"govLoss":0.012974,"uh":0.184548,"orders":17569,"couriers":1772,"adt":40.4,"hqdr":0.922697,"lateness":0.046904},"2026-02-13":{"govLoss":0.062518,"uh":0.291575,"orders":22310,"couriers":1916,"adt":48.9,"hqdr":0.871488,"lateness":0.095356},"2026-02-14":{"govLoss":0.044004,"uh":0.176357,"orders":24593,"couriers":2125,"adt":45.4,"hqdr":0.888098,"lateness":0.071579},"2026-02-15":{"govLoss":0.018309,"uh":0.219039,"orders":18262,"couriers":1657,"adt":43.9,"hqdr":0.898757,"lateness":0.062833},"2026-02-16":{"govLoss":0.00673,"uh":0.189394,"orders":17325,"couriers":1677,"adt":40.7,"hqdr":0.910591,"lateness":0.04462},"2026-02-17":{"govLoss":0.016146,"uh":0.208839,"orders":15303,"couriers":1572,"adt":41.0,"hqdr":0.920379,"lateness":0.048599},"2026-02-18":{"govLoss":0.010593,"uh":0.193219,"orders":15922,"couriers":1651,"adt":40.5,"hqdr":0.928518,"lateness":0.043068},"2026-02-19":{"govLoss":0.016318,"uh":0.163978,"orders":16772,"couriers":1791,"adt":39.9,"hqdr":0.922537,"lateness":0.049785},"2026-02-20":{"govLoss":0.009206,"uh":0.171456,"orders":22499,"couriers":2219,"adt":40.9,"hqdr":0.930237,"lateness":0.041563},"2026-02-21":{"govLoss":0.004222,"uh":0.130635,"orders":21076,"couriers":2056,"adt":38.5,"hqdr":0.93471,"lateness":0.032729},"2026-02-22":{"govLoss":0.002639,"uh":0.063516,"orders":18341,"couriers":1988,"adt":36.2,"hqdr":0.940944,"lateness":0.025827},"2026-02-23":{"govLoss":0.006139,"uh":0.110655,"orders":14761,"couriers":1708,"adt":37.2,"hqdr":0.933117,"lateness":0.038752},"2026-02-24":{"govLoss":0.004126,"uh":0.088315,"orders":14900,"couriers":1836,"adt":36.8,"hqdr":0.934915,"lateness":0.034775},"2026-02-25":{"govLoss":0.007268,"uh":0.106517,"orders":16081,"couriers":1908,"adt":37.8,"hqdr":0.927957,"lateness":0.042913},"2026-02-26":{"govLoss":0.015745,"uh":0.105914,"orders":16797,"couriers":1997,"adt":38.2,"hqdr":0.929503,"lateness":0.043654},"2026-02-27":{"govLoss":0.01077,"uh":0.129882,"orders":23145,"couriers":2381,"adt":39.9,"hqdr":0.925814,"lateness":0.043442},"2026-02-28":{"govLoss":0.003674,"uh":0.061,"orders":19573,"couriers":2131,"adt":38.7,"hqdr":0.928236,"lateness":0.040208},"2026-03-01":{"govLoss":0.003597,"uh":0.068739,"orders":17461,"couriers":1945,"adt":37.3,"hqdr":0.932045,"lateness":0.034018},"2026-03-02":{"govLoss":0.000277,"uh":0.053047,"orders":14294,"couriers":1858,"adt":35.0,"hqdr":0.934657,"lateness":0.032721},"2026-03-03":{"govLoss":0.001147,"uh":0.046833,"orders":14570,"couriers":1917,"adt":34.5,"hqdr":0.936112,"lateness":0.03208},"2026-03-04":{"govLoss":0.001784,"uh":0.046383,"orders":15108,"couriers":2005,"adt":35.4,"hqdr":0.935811,"lateness":0.033864},"2026-03-05":{"govLoss":0.001829,"uh":0.042331,"orders":16576,"couriers":2086,"adt":35.7,"hqdr":0.936819,"lateness":0.03411},"2026-03-06":{"govLoss":0.002967,"uh":0.082879,"orders":21928,"couriers":2365,"adt":38.6,"hqdr":0.92786,"lateness":0.045917},"2026-03-07":{"govLoss":0.001532,"uh":0.011067,"orders":18871,"couriers":2164,"adt":37.1,"hqdr":0.930611,"lateness":0.039429},"2026-03-08":{"govLoss":0.006445,"uh":0.029016,"orders":20074,"couriers":2068,"adt":39.7,"hqdr":0.905066,"lateness":0.052223},"2026-03-09":{"govLoss":0.002026,"uh":0.018127,"orders":14615,"couriers":1946,"adt":34.9,"hqdr":0.932519,"lateness":0.033139},"2026-03-10":{"govLoss":0.004828,"uh":0.084862,"orders":18039,"couriers":2098,"adt":39.1,"hqdr":0.907144,"lateness":0.060861},"2026-03-11":{"govLoss":0.001396,"uh":0.025946,"orders":17468,"couriers":2116,"adt":38.3,"hqdr":0.899154,"lateness":0.053616},"2026-03-12":{"govLoss":null,"uh":null,"orders":6,"couriers":1989,"adt":34.6,"hqdr":0.914286,"lateness":0.030303}},"LUX":{"2026-01-01":{"govLoss":0.0,"uh":0.030964,"orders":3893,"couriers":310,"adt":40.7,"hqdr":0.936496,"lateness":0.026004},"2026-01-02":{"govLoss":0.008152,"uh":0.094277,"orders":4609,"couriers":326,"adt":46.0,"hqdr":0.858982,"lateness":0.103441},"2026-01-03":{"govLoss":0.005546,"uh":0.046317,"orders":4241,"couriers":318,"adt":42.8,"hqdr":0.874257,"lateness":0.086072},"2026-01-04":{"govLoss":0.0,"uh":0.038998,"orders":4426,"couriers":327,"adt":41.8,"hqdr":0.890673,"lateness":0.071364},"2026-01-05":{"govLoss":0.0,"uh":0.020446,"orders":3538,"couriers":329,"adt":40.5,"hqdr":0.886445,"lateness":0.076466},"2026-01-06":{"govLoss":0.0,"uh":0.017585,"orders":3632,"couriers":346,"adt":37.2,"hqdr":0.927052,"lateness":0.041425},"2026-01-07":{"govLoss":0.000143,"uh":0.074484,"orders":4174,"couriers":342,"adt":35.1,"hqdr":0.959536,"lateness":0.015617},"2026-01-08":{"govLoss":0.0,"uh":0.054154,"orders":4402,"couriers":370,"adt":35.4,"hqdr":0.956056,"lateness":0.015718},"2026-01-09":{"govLoss":0.00531,"uh":0.152184,"orders":6104,"couriers":390,"adt":42.0,"hqdr":0.934062,"lateness":0.034845},"2026-01-10":{"govLoss":0.008877,"uh":0.069928,"orders":5010,"couriers":363,"adt":37.5,"hqdr":0.948623,"lateness":0.01682},"2026-01-11":{"govLoss":0.0,"uh":0.037819,"orders":4743,"couriers":348,"adt":35.8,"hqdr":0.949205,"lateness":0.015241},"2026-01-12":{"govLoss":0.0,"uh":0.028787,"orders":3701,"couriers":365,"adt":33.8,"hqdr":0.943625,"lateness":0.017344},"2026-01-13":{"govLoss":0.0,"uh":0.026742,"orders":3914,"couriers":386,"adt":34.9,"hqdr":0.946393,"lateness":0.021784},"2026-01-14":{"govLoss":0.0,"uh":0.055638,"orders":4272,"couriers":365,"adt":35.5,"hqdr":0.944826,"lateness":0.022327},"2026-01-15":{"govLoss":0.0,"uh":0.063536,"orders":4448,"couriers":381,"adt":36.5,"hqdr":0.943152,"lateness":0.019883},"2026-01-16":{"govLoss":0.0,"uh":0.133341,"orders":5725,"couriers":410,"adt":40.7,"hqdr":0.943412,"lateness":0.021374},"2026-01-17":{"govLoss":0.00426,"uh":0.047937,"orders":4742,"couriers":381,"adt":37.8,"hqdr":0.944134,"lateness":0.022877},"2026-01-18":{"govLoss":0.000139,"uh":0.054859,"orders":4616,"couriers":363,"adt":36.0,"hqdr":0.947826,"lateness":0.016311},"2026-01-19":{"govLoss":0.0,"uh":0.012462,"orders":3428,"couriers":354,"adt":33.9,"hqdr":0.946108,"lateness":0.022528},"2026-01-20":{"govLoss":0.0,"uh":0.035542,"orders":3876,"couriers":376,"adt":35.6,"hqdr":0.95555,"lateness":0.018139},"2026-01-21":{"govLoss":0.0,"uh":0.047944,"orders":4112,"couriers":384,"adt":34.3,"hqdr":0.943732,"lateness":0.02439},"2026-01-22":{"govLoss":0.0,"uh":0.051527,"orders":4543,"couriers":404,"adt":35.8,"hqdr":0.952587,"lateness":0.020957},"2026-01-23":{"govLoss":2.6e-05,"uh":0.134323,"orders":5940,"couriers":420,"adt":40.3,"hqdr":0.940563,"lateness":0.027219},"2026-01-24":{"govLoss":0.0,"uh":0.062529,"orders":5130,"couriers":384,"adt":37.7,"hqdr":0.944519,"lateness":0.021914},"2026-01-25":{"govLoss":0.0,"uh":0.044809,"orders":5005,"couriers":377,"adt":36.2,"hqdr":0.951989,"lateness":0.016627},"2026-01-26":{"govLoss":0.0,"uh":0.038946,"orders":3797,"couriers":370,"adt":34.5,"hqdr":0.948613,"lateness":0.016103},"2026-01-27":{"govLoss":0.0,"uh":0.050077,"orders":4188,"couriers":404,"adt":36.1,"hqdr":0.933752,"lateness":0.030151},"2026-01-28":{"govLoss":5.3e-05,"uh":0.052233,"orders":4606,"couriers":411,"adt":34.9,"hqdr":0.94348,"lateness":0.021393},"2026-01-29":{"govLoss":0.0,"uh":0.053747,"orders":4772,"couriers":407,"adt":35.3,"hqdr":0.954949,"lateness":0.018105},"2026-01-30":{"govLoss":0.003841,"uh":0.139326,"orders":6462,"couriers":454,"adt":40.1,"hqdr":0.940451,"lateness":0.031376},"2026-01-31":{"govLoss":1e-06,"uh":0.053547,"orders":5440,"couriers":413,"adt":38.3,"hqdr":0.942955,"lateness":0.02864},"2026-02-01":{"govLoss":0.0,"uh":0.047229,"orders":5169,"couriers":388,"adt":36.0,"hqdr":0.943009,"lateness":0.024675},"2026-02-02":{"govLoss":0.0,"uh":0.044031,"orders":3945,"couriers":352,"adt":34.4,"hqdr":0.949329,"lateness":0.019842},"2026-02-03":{"govLoss":0.0,"uh":0.047344,"orders":4438,"couriers":389,"adt":37.2,"hqdr":0.937777,"lateness":0.032979},"2026-02-04":{"govLoss":0.0,"uh":0.044917,"orders":4522,"couriers":398,"adt":36.0,"hqdr":0.938221,"lateness":0.031986},"2026-02-05":{"govLoss":0.0,"uh":0.05162,"orders":4755,"couriers":394,"adt":37.5,"hqdr":0.930728,"lateness":0.038632},"2026-02-06":{"govLoss":0.009225,"uh":0.137888,"orders":6352,"couriers":434,"adt":39.5,"hqdr":0.926228,"lateness":0.038565},"2026-02-07":{"govLoss":0.0,"uh":0.068923,"orders":4989,"couriers":390,"adt":36.8,"hqdr":0.942172,"lateness":0.025982},"2026-02-08":{"govLoss":0.00137,"uh":0.062973,"orders":5173,"couriers":371,"adt":35.0,"hqdr":0.947429,"lateness":0.021368},"2026-02-09":{"govLoss":0.0,"uh":0.032813,"orders":3811,"couriers":364,"adt":34.1,"hqdr":0.949302,"lateness":0.022158},"2026-02-10":{"govLoss":0.0,"uh":0.061148,"orders":4434,"couriers":384,"adt":34.8,"hqdr":0.942876,"lateness":0.02263},"2026-02-11":{"govLoss":0.0,"uh":0.05467,"orders":4611,"couriers":395,"adt":35.0,"hqdr":0.953235,"lateness":0.022619},"2026-02-12":{"govLoss":0.0,"uh":0.05469,"orders":4879,"couriers":407,"adt":35.5,"hqdr":0.933025,"lateness":0.035641},"2026-02-13":{"govLoss":0.0,"uh":0.105666,"orders":5848,"couriers":428,"adt":37.0,"hqdr":0.938243,"lateness":0.028684},"2026-02-14":{"govLoss":0.0,"uh":0.0671,"orders":5696,"couriers":420,"adt":37.7,"hqdr":0.937116,"lateness":0.023948},"2026-02-15":{"govLoss":0.025768,"uh":0.172554,"orders":4580,"couriers":350,"adt":42.1,"hqdr":0.8679,"lateness":0.094058},"2026-02-16":{"govLoss":0.0,"uh":0.049471,"orders":4195,"couriers":363,"adt":35.1,"hqdr":0.944666,"lateness":0.024718},"2026-02-17":{"govLoss":0.0,"uh":0.048992,"orders":4192,"couriers":381,"adt":34.8,"hqdr":0.94359,"lateness":0.020335},"2026-02-18":{"govLoss":4e-06,"uh":0.044775,"orders":4184,"couriers":383,"adt":35.8,"hqdr":0.946576,"lateness":0.025389},"2026-02-19":{"govLoss":0.0,"uh":0.052222,"orders":4500,"couriers":405,"adt":34.9,"hqdr":0.955834,"lateness":0.018088},"2026-02-20":{"govLoss":0.0,"uh":0.087765,"orders":5307,"couriers":432,"adt":35.6,"hqdr":0.957023,"lateness":0.017232},"2026-02-21":{"govLoss":0.0,"uh":0.023593,"orders":4666,"couriers":415,"adt":34.9,"hqdr":0.955391,"lateness":0.018949},"2026-02-22":{"govLoss":0.006503,"uh":0.090501,"orders":4809,"couriers":384,"adt":36.5,"hqdr":0.947562,"lateness":0.024227},"2026-02-23":{"govLoss":0.000169,"uh":0.013415,"orders":3411,"couriers":355,"adt":34.1,"hqdr":0.934964,"lateness":0.036754},"2026-02-24":{"govLoss":0.000735,"uh":0.0132,"orders":3965,"couriers":386,"adt":36.6,"hqdr":0.935204,"lateness":0.035995},"2026-02-25":{"govLoss":0.001905,"uh":0.051449,"orders":4395,"couriers":396,"adt":37.2,"hqdr":0.923249,"lateness":0.047978},"2026-02-26":{"govLoss":9.1e-05,"uh":0.066088,"orders":4770,"couriers":408,"adt":37.2,"hqdr":0.926404,"lateness":0.041816},"2026-02-27":{"govLoss":0.0,"uh":0.111659,"orders":6073,"couriers":443,"adt":40.6,"hqdr":0.91583,"lateness":0.053024},"2026-02-28":{"govLoss":0.0,"uh":0.066298,"orders":5391,"couriers":398,"adt":39.9,"hqdr":0.91656,"lateness":0.046837},"2026-03-01":{"govLoss":0.0,"uh":0.082143,"orders":4940,"couriers":364,"adt":39.8,"hqdr":0.91736,"lateness":0.04514},"2026-03-02":{"govLoss":null,"uh":0.016329,"orders":3907,"couriers":376,"adt":35.4,"hqdr":0.927944,"lateness":0.040627},"2026-03-03":{"govLoss":0.0,"uh":0.023804,"orders":4170,"couriers":403,"adt":35.5,"hqdr":0.943033,"lateness":0.033767},"2026-03-04":{"govLoss":0.000545,"uh":0.051072,"orders":4327,"couriers":407,"adt":36.7,"hqdr":0.93459,"lateness":0.038488},"2026-03-05":{"govLoss":0.0,"uh":0.051243,"orders":4742,"couriers":414,"adt":36.8,"hqdr":0.923411,"lateness":0.045108},"2026-03-06":{"govLoss":0.005283,"uh":0.12576,"orders":6001,"couriers":447,"adt":42.6,"hqdr":0.900131,"lateness":0.068007},"2026-03-07":{"govLoss":0.0,"uh":0.058316,"orders":5068,"couriers":417,"adt":39.8,"hqdr":0.91686,"lateness":0.050059},"2026-03-08":{"govLoss":0.005611,"uh":0.080892,"orders":4937,"couriers":378,"adt":40.0,"hqdr":0.91713,"lateness":0.050071},"2026-03-09":{"govLoss":0.000313,"uh":0.006619,"orders":3617,"couriers":372,"adt":35.7,"hqdr":0.925277,"lateness":0.039656},"2026-03-10":{"govLoss":0.0,"uh":0.025947,"orders":4096,"couriers":402,"adt":35.0,"hqdr":0.93943,"lateness":0.029679},"2026-03-11":{"govLoss":0.000629,"uh":0.070541,"orders":4488,"couriers":394,"adt":35.3,"hqdr":0.942333,"lateness":0.026139},"2026-03-12":{"govLoss":null,"uh":null,"orders":0,"couriers":410,"adt":35.1,"hqdr":null,"lateness":null}},"LVA":{"2026-01-01":{"govLoss":0.005432,"uh":0.134488,"orders":10223,"couriers":985,"adt":45.1,"hqdr":0.891965,"lateness":0.034163},"2026-01-02":{"govLoss":0.011315,"uh":0.073583,"orders":10820,"couriers":1065,"adt":40.0,"hqdr":0.941069,"lateness":0.025967},"2026-01-03":{"govLoss":0.002061,"uh":0.016582,"orders":10221,"couriers":1138,"adt":36.9,"hqdr":0.899218,"lateness":0.031179},"2026-01-04":{"govLoss":0.001953,"uh":0.014531,"orders":10054,"couriers":1100,"adt":36.3,"hqdr":0.936881,"lateness":0.025553},"2026-01-05":{"govLoss":0.003556,"uh":0.035331,"orders":9461,"couriers":1067,"adt":36.6,"hqdr":0.943207,"lateness":0.024578},"2026-01-06":{"govLoss":0.00501,"uh":0.037162,"orders":9812,"couriers":1130,"adt":37.7,"hqdr":0.938738,"lateness":0.02863},"2026-01-07":{"govLoss":0.004574,"uh":0.061121,"orders":10479,"couriers":1143,"adt":39.7,"hqdr":0.930621,"lateness":0.037419},"2026-01-08":{"govLoss":0.005677,"uh":0.13233,"orders":10738,"couriers":1047,"adt":41.6,"hqdr":0.925735,"lateness":0.041529},"2026-01-09":{"govLoss":0.043085,"uh":0.213191,"orders":13839,"couriers":1124,"adt":47.1,"hqdr":0.908698,"lateness":0.05738},"2026-01-10":{"govLoss":0.030387,"uh":0.133558,"orders":13099,"couriers":1122,"adt":45.8,"hqdr":0.910835,"lateness":0.053126},"2026-01-11":{"govLoss":0.005293,"uh":0.086352,"orders":12137,"couriers":1129,"adt":41.2,"hqdr":0.938129,"lateness":0.028579},"2026-01-12":{"govLoss":0.011919,"uh":0.153419,"orders":10283,"couriers":1031,"adt":41.9,"hqdr":0.93252,"lateness":0.038048},"2026-01-13":{"govLoss":0.011095,"uh":0.125829,"orders":10715,"couriers":1037,"adt":40.4,"hqdr":0.94122,"lateness":0.030335},"2026-01-14":{"govLoss":0.008098,"uh":0.139823,"orders":11283,"couriers":1078,"adt":41.1,"hqdr":0.937269,"lateness":0.03322},"2026-01-15":{"govLoss":0.00968,"uh":0.139117,"orders":11515,"couriers":1091,"adt":40.6,"hqdr":0.942424,"lateness":0.026628},"2026-01-16":{"govLoss":0.008202,"uh":0.15315,"orders":13568,"couriers":1177,"adt":41.2,"hqdr":0.946162,"lateness":0.022305},"2026-01-17":{"govLoss":0.007039,"uh":0.091523,"orders":13689,"couriers":1188,"adt":41.4,"hqdr":0.932277,"lateness":0.035314},"2026-01-18":{"govLoss":0.0084,"uh":0.073455,"orders":12163,"couriers":1095,"adt":39.1,"hqdr":0.945723,"lateness":0.022511},"2026-01-19":{"govLoss":0.007563,"uh":0.102874,"orders":10068,"couriers":1019,"adt":37.3,"hqdr":0.946604,"lateness":0.020773},"2026-01-20":{"govLoss":0.005831,"uh":0.079395,"orders":10338,"couriers":1061,"adt":38.9,"hqdr":0.945237,"lateness":0.02769},"2026-01-21":{"govLoss":0.005321,"uh":0.104987,"orders":11101,"couriers":1065,"adt":39.7,"hqdr":0.93842,"lateness":0.03574},"2026-01-22":{"govLoss":0.002402,"uh":0.029548,"orders":10867,"couriers":1147,"adt":36.1,"hqdr":0.953537,"lateness":0.018831},"2026-01-23":{"govLoss":0.004351,"uh":0.125507,"orders":13185,"couriers":1192,"adt":39.7,"hqdr":0.94859,"lateness":0.026109},"2026-01-24":{"govLoss":0.010352,"uh":0.071736,"orders":12229,"couriers":1115,"adt":39.0,"hqdr":0.93818,"lateness":0.028481},"2026-01-25":{"govLoss":0.006068,"uh":0.075172,"orders":11798,"couriers":1052,"adt":37.4,"hqdr":0.945925,"lateness":0.022873},"2026-01-26":{"govLoss":0.003143,"uh":0.071922,"orders":9978,"couriers":1016,"adt":36.9,"hqdr":0.950145,"lateness":0.02211},"2026-01-27":{"govLoss":0.003805,"uh":0.037739,"orders":10033,"couriers":1111,"adt":36.5,"hqdr":0.94763,"lateness":0.026321},"2026-01-28":{"govLoss":0.004405,"uh":0.093648,"orders":10678,"couriers":1091,"adt":39.4,"hqdr":0.934797,"lateness":0.039381},"2026-01-29":{"govLoss":0.006151,"uh":0.06661,"orders":10967,"couriers":1132,"adt":37.9,"hqdr":0.94278,"lateness":0.028142},"2026-01-30":{"govLoss":0.007059,"uh":0.131232,"orders":13521,"couriers":1223,"adt":41.2,"hqdr":0.939372,"lateness":0.033343},"2026-01-31":{"govLoss":0.007764,"uh":0.070897,"orders":12756,"couriers":1153,"adt":39.2,"hqdr":0.940343,"lateness":0.031235},"2026-02-01":{"govLoss":0.017275,"uh":0.186777,"orders":11752,"couriers":961,"adt":42.6,"hqdr":0.920741,"lateness":0.048772},"2026-02-02":{"govLoss":0.012148,"uh":0.157394,"orders":10112,"couriers":951,"adt":39.4,"hqdr":0.937899,"lateness":0.033951},"2026-02-03":{"govLoss":0.002643,"uh":0.10717,"orders":10029,"couriers":1065,"adt":37.2,"hqdr":0.94604,"lateness":0.026961},"2026-02-04":{"govLoss":0.003511,"uh":0.092051,"orders":10679,"couriers":1091,"adt":37.9,"hqdr":0.937036,"lateness":0.033248},"2026-02-05":{"govLoss":0.006213,"uh":0.089683,"orders":11486,"couriers":1137,"adt":38.1,"hqdr":0.9388,"lateness":0.033557},"2026-02-06":{"govLoss":0.015999,"uh":0.144464,"orders":14050,"couriers":1270,"adt":41.6,"hqdr":0.923918,"lateness":0.047416},"2026-02-07":{"govLoss":0.007981,"uh":0.054139,"orders":13035,"couriers":1216,"adt":39.5,"hqdr":0.93125,"lateness":0.03827},"2026-02-08":{"govLoss":0.008396,"uh":0.110204,"orders":11901,"couriers":1043,"adt":38.8,"hqdr":0.937937,"lateness":0.031301},"2026-02-09":{"govLoss":0.005282,"uh":0.180385,"orders":10442,"couriers":979,"adt":39.7,"hqdr":0.935972,"lateness":0.037561},"2026-02-10":{"govLoss":0.008057,"uh":0.158878,"orders":11119,"couriers":1041,"adt":39.6,"hqdr":0.925595,"lateness":0.045185},"2026-02-11":{"govLoss":0.005085,"uh":0.112484,"orders":11567,"couriers":1101,"adt":38.2,"hqdr":0.939016,"lateness":0.033088},"2026-02-12":{"govLoss":0.008087,"uh":0.095656,"orders":11661,"couriers":1167,"adt":37.0,"hqdr":0.938925,"lateness":0.029736},"2026-02-13":{"govLoss":0.035622,"uh":0.320101,"orders":13451,"couriers":1076,"adt":55.7,"hqdr":0.805397,"lateness":0.164275},"2026-02-14":{"govLoss":0.01495,"uh":0.133667,"orders":17821,"couriers":1421,"adt":45.6,"hqdr":0.885044,"lateness":0.069264},"2026-02-15":{"govLoss":0.015558,"uh":0.226623,"orders":12921,"couriers":1078,"adt":45.4,"hqdr":0.905668,"lateness":0.057405},"2026-02-16":{"govLoss":0.015764,"uh":0.235904,"orders":10140,"couriers":945,"adt":43.6,"hqdr":0.916675,"lateness":0.052915},"2026-02-17":{"govLoss":0.002848,"uh":0.188498,"orders":10729,"couriers":1060,"adt":39.0,"hqdr":0.938823,"lateness":0.03022},"2026-02-18":{"govLoss":0.006081,"uh":0.187094,"orders":10803,"couriers":1049,"adt":40.8,"hqdr":0.929675,"lateness":0.04114},"2026-02-19":{"govLoss":0.001452,"uh":0.154145,"orders":11230,"couriers":1135,"adt":39.5,"hqdr":0.938804,"lateness":0.033372},"2026-02-20":{"govLoss":0.003847,"uh":0.158837,"orders":13227,"couriers":1306,"adt":40.3,"hqdr":0.933414,"lateness":0.040555},"2026-02-21":{"govLoss":0.003702,"uh":0.072291,"orders":12642,"couriers":1249,"adt":38.7,"hqdr":0.928549,"lateness":0.042793},"2026-02-22":{"govLoss":0.004955,"uh":0.061722,"orders":11804,"couriers":1232,"adt":37.5,"hqdr":0.927737,"lateness":0.038462},"2026-02-23":{"govLoss":0.004291,"uh":0.174479,"orders":10291,"couriers":1054,"adt":40.4,"hqdr":0.934916,"lateness":0.037749},"2026-02-24":{"govLoss":0.00258,"uh":0.09843,"orders":10089,"couriers":1105,"adt":37.0,"hqdr":0.94373,"lateness":0.029285},"2026-02-25":{"govLoss":0.003303,"uh":0.108363,"orders":10361,"couriers":1112,"adt":38.6,"hqdr":0.937428,"lateness":0.038319},"2026-02-26":{"govLoss":0.002823,"uh":0.125905,"orders":11083,"couriers":1141,"adt":38.9,"hqdr":0.941339,"lateness":0.030215},"2026-02-27":{"govLoss":0.003689,"uh":0.100985,"orders":13700,"couriers":1345,"adt":39.9,"hqdr":0.936897,"lateness":0.038649},"2026-02-28":{"govLoss":0.003893,"uh":0.063534,"orders":12778,"couriers":1267,"adt":38.6,"hqdr":0.933603,"lateness":0.036952},"2026-03-01":{"govLoss":0.005928,"uh":0.122118,"orders":11813,"couriers":1093,"adt":39.5,"hqdr":0.92461,"lateness":0.039607},"2026-03-02":{"govLoss":0.0,"uh":0.054708,"orders":9580,"couriers":1120,"adt":36.1,"hqdr":0.942033,"lateness":0.025762},"2026-03-03":{"govLoss":0.001456,"uh":0.035241,"orders":9606,"couriers":1133,"adt":35.3,"hqdr":0.947017,"lateness":0.025136},"2026-03-04":{"govLoss":0.002927,"uh":0.0427,"orders":10293,"couriers":1196,"adt":36.2,"hqdr":0.941624,"lateness":0.030193},"2026-03-05":{"govLoss":0.001992,"uh":0.02404,"orders":10599,"couriers":1279,"adt":35.5,"hqdr":0.940821,"lateness":0.026626},"2026-03-06":{"govLoss":0.003693,"uh":0.046566,"orders":13087,"couriers":1450,"adt":39.1,"hqdr":0.935472,"lateness":0.037242},"2026-03-07":{"govLoss":0.002871,"uh":0.014051,"orders":12153,"couriers":1356,"adt":38.0,"hqdr":0.936361,"lateness":0.035507},"2026-03-08":{"govLoss":0.003263,"uh":0.006945,"orders":14767,"couriers":1500,"adt":39.3,"hqdr":0.901369,"lateness":0.049341},"2026-03-09":{"govLoss":0.001742,"uh":0.046907,"orders":9883,"couriers":1113,"adt":36.2,"hqdr":0.939696,"lateness":0.031269},"2026-03-10":{"govLoss":0.00394,"uh":0.026389,"orders":10267,"couriers":1227,"adt":36.2,"hqdr":0.936305,"lateness":0.033637},"2026-03-11":{"govLoss":0.00236,"uh":0.021109,"orders":10344,"couriers":1234,"adt":35.8,"hqdr":0.94021,"lateness":0.030403},"2026-03-12":{"govLoss":null,"uh":null,"orders":7,"couriers":1254,"adt":35.9,"hqdr":0.912281,"lateness":0.018182}},"NOR":{"2026-01-01":{"govLoss":0.05884,"uh":0.166373,"orders":37056,"couriers":1761,"adt":44.1,"hqdr":0.902498,"lateness":0.035935},"2026-01-02":{"govLoss":0.022349,"uh":0.118305,"orders":21662,"couriers":1454,"adt":45.1,"hqdr":0.882926,"lateness":0.073252},"2026-01-03":{"govLoss":0.011266,"uh":0.08984,"orders":21618,"couriers":1540,"adt":42.8,"hqdr":0.887295,"lateness":0.068694},"2026-01-04":{"govLoss":0.049854,"uh":0.153203,"orders":28531,"couriers":1647,"adt":43.3,"hqdr":0.901347,"lateness":0.057792},"2026-01-05":{"govLoss":0.010752,"uh":0.082262,"orders":16592,"couriers":1335,"adt":43.1,"hqdr":0.889592,"lateness":0.066226},"2026-01-06":{"govLoss":0.002243,"uh":0.085407,"orders":16576,"couriers":1327,"adt":40.9,"hqdr":0.900476,"lateness":0.056567},"2026-01-07":{"govLoss":0.005504,"uh":0.085194,"orders":17250,"couriers":1383,"adt":41.1,"hqdr":0.900051,"lateness":0.054164},"2026-01-08":{"govLoss":0.009397,"uh":0.129635,"orders":17913,"couriers":1378,"adt":44.0,"hqdr":0.901301,"lateness":0.060591},"2026-01-09":{"govLoss":0.016387,"uh":0.141779,"orders":23103,"couriers":1630,"adt":44.1,"hqdr":0.912365,"lateness":0.051443},"2026-01-10":{"govLoss":0.004355,"uh":0.126229,"orders":25300,"couriers":1684,"adt":42.9,"hqdr":0.905411,"lateness":0.053501},"2026-01-11":{"govLoss":0.029286,"uh":0.168931,"orders":33296,"couriers":1810,"adt":43.2,"hqdr":0.917814,"lateness":0.039224},"2026-01-12":{"govLoss":0.025852,"uh":0.075463,"orders":16756,"couriers":1432,"adt":44.2,"hqdr":0.855015,"lateness":0.090282},"2026-01-13":{"govLoss":0.00597,"uh":0.083506,"orders":17350,"couriers":1451,"adt":40.2,"hqdr":0.918083,"lateness":0.03892},"2026-01-14":{"govLoss":0.004416,"uh":0.0894,"orders":18424,"couriers":1492,"adt":40.9,"hqdr":0.912155,"lateness":0.049133},"2026-01-15":{"govLoss":0.003786,"uh":0.092468,"orders":19848,"couriers":1574,"adt":41.5,"hqdr":0.925887,"lateness":0.037396},"2026-01-16":{"govLoss":0.02446,"uh":0.148673,"orders":23783,"couriers":1601,"adt":45.0,"hqdr":0.915146,"lateness":0.045464},"2026-01-17":{"govLoss":0.002323,"uh":0.074335,"orders":25987,"couriers":1767,"adt":40.8,"hqdr":0.922731,"lateness":0.038321},"2026-01-18":{"govLoss":0.008273,"uh":0.121417,"orders":33196,"couriers":1903,"adt":41.9,"hqdr":0.927153,"lateness":0.032889},"2026-01-19":{"govLoss":0.005766,"uh":0.04677,"orders":17408,"couriers":1528,"adt":35.3,"hqdr":0.942161,"lateness":0.01895},"2026-01-20":{"govLoss":0.004084,"uh":0.041949,"orders":18054,"couriers":1612,"adt":34.5,"hqdr":0.944305,"lateness":0.017812},"2026-01-21":{"govLoss":0.003271,"uh":0.03923,"orders":18639,"couriers":1651,"adt":34.2,"hqdr":0.946779,"lateness":0.018617},"2026-01-22":{"govLoss":0.004284,"uh":0.037121,"orders":19162,"couriers":1713,"adt":34.8,"hqdr":0.94883,"lateness":0.015237},"2026-01-23":{"govLoss":0.008115,"uh":0.073829,"orders":23750,"couriers":1815,"adt":38.1,"hqdr":0.943927,"lateness":0.019583},"2026-01-24":{"govLoss":0.005116,"uh":0.073084,"orders":26383,"couriers":1835,"adt":37.0,"hqdr":0.933475,"lateness":0.026179},"2026-01-25":{"govLoss":0.007012,"uh":0.117335,"orders":34763,"couriers":2014,"adt":37.7,"hqdr":0.934995,"lateness":0.024821},"2026-01-26":{"govLoss":0.003158,"uh":0.040515,"orders":16663,"couriers":1499,"adt":34.1,"hqdr":0.940242,"lateness":0.020698},"2026-01-27":{"govLoss":0.004284,"uh":0.050838,"orders":17524,"couriers":1578,"adt":34.6,"hqdr":0.937237,"lateness":0.023914},"2026-01-28":{"govLoss":0.002672,"uh":0.044958,"orders":18623,"couriers":1609,"adt":33.8,"hqdr":0.945884,"lateness":0.019963},"2026-01-29":{"govLoss":0.001864,"uh":0.032735,"orders":19782,"couriers":1659,"adt":34.1,"hqdr":0.947405,"lateness":0.01776},"2026-01-30":{"govLoss":0.003732,"uh":0.069274,"orders":24646,"couriers":1823,"adt":36.9,"hqdr":0.939828,"lateness":0.022485},"2026-01-31":{"govLoss":0.004074,"uh":0.066695,"orders":26465,"couriers":1878,"adt":36.6,"hqdr":0.928609,"lateness":0.02896},"2026-02-01":{"govLoss":0.007034,"uh":0.124338,"orders":34013,"couriers":1952,"adt":38.0,"hqdr":0.93337,"lateness":0.025294},"2026-02-02":{"govLoss":0.001833,"uh":0.062299,"orders":17124,"couriers":1473,"adt":35.5,"hqdr":0.934295,"lateness":0.023663},"2026-02-03":{"govLoss":0.002003,"uh":0.052276,"orders":17558,"couriers":1568,"adt":34.9,"hqdr":0.936502,"lateness":0.024554},"2026-02-04":{"govLoss":0.002275,"uh":0.03555,"orders":18334,"couriers":1615,"adt":33.3,"hqdr":0.94279,"lateness":0.018013},"2026-02-05":{"govLoss":0.001506,"uh":0.047558,"orders":19017,"couriers":1658,"adt":33.6,"hqdr":0.944111,"lateness":0.019065},"2026-02-06":{"govLoss":0.005254,"uh":0.062201,"orders":23572,"couriers":1849,"adt":34.9,"hqdr":0.942715,"lateness":0.020441},"2026-02-07":{"govLoss":0.002065,"uh":0.056502,"orders":25826,"couriers":1871,"adt":34.5,"hqdr":0.93538,"lateness":0.02348},"2026-02-08":{"govLoss":0.004561,"uh":0.108696,"orders":34201,"couriers":1979,"adt":36.4,"hqdr":0.928081,"lateness":0.025981},"2026-02-09":{"govLoss":0.002481,"uh":0.047367,"orders":16480,"couriers":1482,"adt":32.6,"hqdr":0.940714,"lateness":0.019647},"2026-02-10":{"govLoss":0.004194,"uh":0.048237,"orders":17414,"couriers":1539,"adt":33.0,"hqdr":0.944363,"lateness":0.022894},"2026-02-11":{"govLoss":0.003864,"uh":0.035921,"orders":18528,"couriers":1656,"adt":32.5,"hqdr":0.943551,"lateness":0.01934},"2026-02-12":{"govLoss":0.002261,"uh":0.054927,"orders":20380,"couriers":1702,"adt":32.9,"hqdr":0.940381,"lateness":0.021179},"2026-02-13":{"govLoss":0.001893,"uh":0.076237,"orders":24796,"couriers":1819,"adt":35.7,"hqdr":0.939211,"lateness":0.02376},"2026-02-14":{"govLoss":0.009666,"uh":0.096664,"orders":29920,"couriers":1973,"adt":37.8,"hqdr":0.915795,"lateness":0.029911},"2026-02-15":{"govLoss":0.006532,"uh":0.112845,"orders":34736,"couriers":1955,"adt":37.2,"hqdr":0.926632,"lateness":0.027751},"2026-02-16":{"govLoss":0.0023,"uh":0.06296,"orders":18230,"couriers":1507,"adt":34.0,"hqdr":0.933083,"lateness":0.025306},"2026-02-17":{"govLoss":0.00137,"uh":0.057422,"orders":18273,"couriers":1554,"adt":33.7,"hqdr":0.936408,"lateness":0.022176},"2026-02-18":{"govLoss":0.003532,"uh":0.064196,"orders":19177,"couriers":1592,"adt":34.1,"hqdr":0.934373,"lateness":0.026495},"2026-02-19":{"govLoss":0.004009,"uh":0.073566,"orders":20127,"couriers":1619,"adt":34.8,"hqdr":0.936565,"lateness":0.024766},"2026-02-20":{"govLoss":0.009224,"uh":0.077469,"orders":22843,"couriers":1751,"adt":35.7,"hqdr":0.938339,"lateness":0.025672},"2026-02-21":{"govLoss":0.003367,"uh":0.060891,"orders":24463,"couriers":1833,"adt":34.6,"hqdr":0.93714,"lateness":0.025361},"2026-02-22":{"govLoss":0.012009,"uh":0.126367,"orders":33609,"couriers":1996,"adt":36.4,"hqdr":0.931822,"lateness":0.028195},"2026-02-23":{"govLoss":0.003262,"uh":0.066407,"orders":17098,"couriers":1521,"adt":35.5,"hqdr":0.927526,"lateness":0.032002},"2026-02-24":{"govLoss":0.002744,"uh":0.0646,"orders":17190,"couriers":1561,"adt":34.4,"hqdr":0.932312,"lateness":0.026653},"2026-02-25":{"govLoss":0.003228,"uh":0.079786,"orders":19093,"couriers":1643,"adt":35.7,"hqdr":0.934683,"lateness":0.028903},"2026-02-26":{"govLoss":0.001832,"uh":0.062827,"orders":19972,"couriers":1714,"adt":34.8,"hqdr":0.934622,"lateness":0.028779},"2026-02-27":{"govLoss":0.00926,"uh":0.082096,"orders":24068,"couriers":1850,"adt":36.6,"hqdr":0.931891,"lateness":0.032067},"2026-02-28":{"govLoss":0.00243,"uh":0.066277,"orders":25910,"couriers":1852,"adt":35.9,"hqdr":0.930751,"lateness":0.029668},"2026-03-01":{"govLoss":0.009769,"uh":0.11414,"orders":33231,"couriers":1963,"adt":36.3,"hqdr":0.924809,"lateness":0.030116},"2026-03-02":{"govLoss":0.0,"uh":0.061676,"orders":16859,"couriers":1515,"adt":34.0,"hqdr":0.930276,"lateness":0.028406},"2026-03-03":{"govLoss":0.001772,"uh":0.038677,"orders":16241,"couriers":1610,"adt":31.7,"hqdr":0.941134,"lateness":0.019277},"2026-03-04":{"govLoss":0.002488,"uh":0.033162,"orders":17149,"couriers":1658,"adt":32.2,"hqdr":0.941119,"lateness":0.020724},"2026-03-05":{"govLoss":0.001311,"uh":0.028353,"orders":18053,"couriers":1735,"adt":32.4,"hqdr":0.938375,"lateness":0.021938},"2026-03-06":{"govLoss":0.002704,"uh":0.054073,"orders":22314,"couriers":1890,"adt":34.7,"hqdr":0.939464,"lateness":0.024797},"2026-03-07":{"govLoss":0.001439,"uh":0.032865,"orders":24090,"couriers":1964,"adt":33.0,"hqdr":0.940537,"lateness":0.022326},"2026-03-08":{"govLoss":0.002575,"uh":0.079632,"orders":32887,"couriers":2107,"adt":34.5,"hqdr":0.933152,"lateness":0.026755},"2026-03-09":{"govLoss":0.002542,"uh":0.013055,"orders":15649,"couriers":1594,"adt":30.8,"hqdr":0.944757,"lateness":0.015533},"2026-03-10":{"govLoss":0.001683,"uh":0.025207,"orders":16676,"couriers":1613,"adt":31.6,"hqdr":0.945786,"lateness":0.0189},"2026-03-11":{"govLoss":0.001555,"uh":0.027552,"orders":18176,"couriers":1657,"adt":32.5,"hqdr":0.934855,"lateness":0.02467},"2026-03-12":{"govLoss":null,"uh":null,"orders":22,"couriers":1677,"adt":34.3,"hqdr":0.888268,"lateness":0.023121}},"SWE":{"2026-01-01":{"govLoss":0.077106,"uh":0.187314,"orders":26539,"couriers":1962,"adt":42.3,"hqdr":0.876954,"lateness":0.057265},"2026-01-02":{"govLoss":0.023786,"uh":0.156898,"orders":17309,"couriers":1599,"adt":43.1,"hqdr":0.850255,"lateness":0.089633},"2026-01-03":{"govLoss":0.00728,"uh":0.151278,"orders":17456,"couriers":1561,"adt":42.2,"hqdr":0.860566,"lateness":0.082088},"2026-01-04":{"govLoss":0.004426,"uh":0.146844,"orders":18675,"couriers":1631,"adt":40.8,"hqdr":0.864144,"lateness":0.08108},"2026-01-05":{"govLoss":0.007283,"uh":0.15024,"orders":17211,"couriers":1606,"adt":42.6,"hqdr":0.861692,"lateness":0.081901},"2026-01-06":{"govLoss":0.019655,"uh":0.146588,"orders":16276,"couriers":1582,"adt":42.3,"hqdr":0.870688,"lateness":0.06552},"2026-01-07":{"govLoss":0.009278,"uh":0.142677,"orders":14697,"couriers":1562,"adt":42.9,"hqdr":0.862375,"lateness":0.077201},"2026-01-08":{"govLoss":0.017362,"uh":0.138836,"orders":14652,"couriers":1517,"adt":41.6,"hqdr":0.88122,"lateness":0.063916},"2026-01-09":{"govLoss":0.017025,"uh":0.160955,"orders":18580,"couriers":1744,"adt":41.7,"hqdr":0.887566,"lateness":0.061716},"2026-01-10":{"govLoss":0.006777,"uh":0.124389,"orders":20112,"couriers":1811,"adt":39.5,"hqdr":0.89521,"lateness":0.051493},"2026-01-11":{"govLoss":0.006314,"uh":0.133597,"orders":18962,"couriers":1697,"adt":38.6,"hqdr":0.897396,"lateness":0.049023},"2026-01-12":{"govLoss":0.007315,"uh":0.088407,"orders":13888,"couriers":1584,"adt":37.2,"hqdr":0.899852,"lateness":0.043797},"2026-01-13":{"govLoss":0.006724,"uh":0.076733,"orders":14586,"couriers":1656,"adt":36.8,"hqdr":0.90976,"lateness":0.04416},"2026-01-14":{"govLoss":0.044901,"uh":0.156764,"orders":14454,"couriers":1578,"adt":43.2,"hqdr":0.875527,"lateness":0.072873},"2026-01-15":{"govLoss":0.008367,"uh":0.128841,"orders":16578,"couriers":1750,"adt":40.1,"hqdr":0.904782,"lateness":0.049241},"2026-01-16":{"govLoss":0.021476,"uh":0.160231,"orders":20131,"couriers":1933,"adt":41.2,"hqdr":0.904243,"lateness":0.047956},"2026-01-17":{"govLoss":0.00409,"uh":0.08102,"orders":21065,"couriers":1974,"adt":35.7,"hqdr":0.922676,"lateness":0.029297},"2026-01-18":{"govLoss":0.00324,"uh":0.070218,"orders":20211,"couriers":1965,"adt":34.1,"hqdr":0.924662,"lateness":0.026299},"2026-01-19":{"govLoss":0.004284,"uh":0.054356,"orders":15220,"couriers":1832,"adt":33.2,"hqdr":0.92548,"lateness":0.02491},"2026-01-20":{"govLoss":0.003271,"uh":0.056009,"orders":15517,"couriers":1912,"adt":33.0,"hqdr":0.933257,"lateness":0.023632},"2026-01-21":{"govLoss":0.004637,"uh":0.069268,"orders":16372,"couriers":1914,"adt":33.2,"hqdr":0.928126,"lateness":0.028071},"2026-01-22":{"govLoss":0.002782,"uh":0.073104,"orders":17856,"couriers":1935,"adt":34.4,"hqdr":0.925389,"lateness":0.027933},"2026-01-23":{"govLoss":0.008787,"uh":0.166225,"orders":23419,"couriers":2109,"adt":40.5,"hqdr":0.903896,"lateness":0.047891},"2026-01-24":{"govLoss":0.00345,"uh":0.125947,"orders":24402,"couriers":2061,"adt":37.6,"hqdr":0.909326,"lateness":0.042387},"2026-01-25":{"govLoss":0.0071,"uh":0.145128,"orders":23116,"couriers":1934,"adt":37.7,"hqdr":0.907583,"lateness":0.04378},"2026-01-26":{"govLoss":0.003676,"uh":0.083997,"orders":16808,"couriers":1786,"adt":35.4,"hqdr":0.913431,"lateness":0.038213},"2026-01-27":{"govLoss":0.003646,"uh":0.081994,"orders":17407,"couriers":1905,"adt":34.4,"hqdr":0.920354,"lateness":0.035731},"2026-01-28":{"govLoss":0.004263,"uh":0.083416,"orders":17741,"couriers":1919,"adt":34.3,"hqdr":0.919849,"lateness":0.034451},"2026-01-29":{"govLoss":0.003714,"uh":0.061467,"orders":18214,"couriers":1978,"adt":33.3,"hqdr":0.923386,"lateness":0.029107},"2026-01-30":{"govLoss":0.006516,"uh":0.126468,"orders":22556,"couriers":2079,"adt":37.2,"hqdr":0.91619,"lateness":0.037243},"2026-01-31":{"govLoss":0.004017,"uh":0.092945,"orders":23744,"couriers":2111,"adt":35.3,"hqdr":0.914827,"lateness":0.036382},"2026-02-01":{"govLoss":0.00376,"uh":0.125862,"orders":23126,"couriers":1908,"adt":35.5,"hqdr":0.917087,"lateness":0.036038},"2026-02-02":{"govLoss":0.002951,"uh":0.091304,"orders":15610,"couriers":1645,"adt":34.5,"hqdr":0.917249,"lateness":0.032392},"2026-02-03":{"govLoss":0.002228,"uh":0.072101,"orders":16123,"couriers":1834,"adt":33.4,"hqdr":0.924067,"lateness":0.02761},"2026-02-04":{"govLoss":0.003568,"uh":0.062633,"orders":16920,"couriers":1901,"adt":32.5,"hqdr":0.927845,"lateness":0.028587},"2026-02-05":{"govLoss":0.002074,"uh":0.088975,"orders":17617,"couriers":1949,"adt":32.9,"hqdr":0.927533,"lateness":0.030434},"2026-02-06":{"govLoss":0.00756,"uh":0.159404,"orders":21935,"couriers":2012,"adt":37.2,"hqdr":0.903611,"lateness":0.05217},"2026-02-07":{"govLoss":0.003554,"uh":0.092431,"orders":22571,"couriers":2079,"adt":33.5,"hqdr":0.919731,"lateness":0.034506},"2026-02-08":{"govLoss":0.001529,"uh":0.086592,"orders":21473,"couriers":1963,"adt":33.0,"hqdr":0.918915,"lateness":0.034019},"2026-02-09":{"govLoss":0.003039,"uh":0.054163,"orders":15288,"couriers":1786,"adt":32.5,"hqdr":0.917083,"lateness":0.035043},"2026-02-10":{"govLoss":0.002375,"uh":0.059073,"orders":15627,"couriers":1864,"adt":31.9,"hqdr":0.921647,"lateness":0.034083},"2026-02-11":{"govLoss":0.003078,"uh":0.05378,"orders":16234,"couriers":1907,"adt":31.7,"hqdr":0.928209,"lateness":0.029436},"2026-02-12":{"govLoss":0.003582,"uh":0.064798,"orders":16953,"couriers":1987,"adt":31.1,"hqdr":0.929075,"lateness":0.028728},"2026-02-13":{"govLoss":0.006599,"uh":0.124858,"orders":20960,"couriers":2041,"adt":35.3,"hqdr":0.909359,"lateness":0.047011},"2026-02-14":{"govLoss":0.007081,"uh":0.1403,"orders":23314,"couriers":2119,"adt":36.6,"hqdr":0.902448,"lateness":0.042507},"2026-02-15":{"govLoss":0.002641,"uh":0.081294,"orders":20672,"couriers":1966,"adt":31.7,"hqdr":0.927168,"lateness":0.024809},"2026-02-16":{"govLoss":0.002615,"uh":0.041306,"orders":14907,"couriers":1764,"adt":31.7,"hqdr":0.923716,"lateness":0.030797},"2026-02-17":{"govLoss":0.002555,"uh":0.049949,"orders":15790,"couriers":1854,"adt":32.3,"hqdr":0.92157,"lateness":0.035562},"2026-02-18":{"govLoss":0.00396,"uh":0.084494,"orders":16691,"couriers":1871,"adt":33.3,"hqdr":0.914622,"lateness":0.041359},"2026-02-19":{"govLoss":0.004004,"uh":0.093879,"orders":17110,"couriers":1937,"adt":33.8,"hqdr":0.915734,"lateness":0.042642},"2026-02-20":{"govLoss":0.010897,"uh":0.118446,"orders":20437,"couriers":2135,"adt":35.6,"hqdr":0.914709,"lateness":0.043783},"2026-02-21":{"govLoss":0.008694,"uh":0.088371,"orders":21523,"couriers":2103,"adt":34.1,"hqdr":0.921111,"lateness":0.039154},"2026-02-22":{"govLoss":0.006138,"uh":0.089989,"orders":20125,"couriers":1973,"adt":33.6,"hqdr":0.911903,"lateness":0.042997},"2026-02-23":{"govLoss":0.006088,"uh":0.073739,"orders":14851,"couriers":1800,"adt":33.7,"hqdr":0.915387,"lateness":0.04003},"2026-02-24":{"govLoss":0.00794,"uh":0.119653,"orders":16191,"couriers":1783,"adt":36.1,"hqdr":0.905626,"lateness":0.051645},"2026-02-25":{"govLoss":0.008478,"uh":0.12073,"orders":19703,"couriers":2027,"adt":35.2,"hqdr":0.909412,"lateness":0.045541},"2026-02-26":{"govLoss":0.005724,"uh":0.106372,"orders":19267,"couriers":2042,"adt":34.6,"hqdr":0.909675,"lateness":0.047584},"2026-02-27":{"govLoss":0.011575,"uh":0.119123,"orders":22319,"couriers":2251,"adt":35.7,"hqdr":0.91193,"lateness":0.046306},"2026-02-28":{"govLoss":0.009296,"uh":0.100512,"orders":23429,"couriers":2234,"adt":34.4,"hqdr":0.909398,"lateness":0.043754},"2026-03-01":{"govLoss":0.007734,"uh":0.110102,"orders":22804,"couriers":2104,"adt":34.4,"hqdr":0.906917,"lateness":0.04348},"2026-03-02":{"govLoss":1.7e-05,"uh":0.064667,"orders":15132,"couriers":1823,"adt":32.5,"hqdr":0.915898,"lateness":0.036078},"2026-03-03":{"govLoss":0.001678,"uh":0.054184,"orders":15543,"couriers":1974,"adt":30.6,"hqdr":0.924698,"lateness":0.029623},"2026-03-04":{"govLoss":0.003179,"uh":0.066451,"orders":16380,"couriers":2013,"adt":31.1,"hqdr":0.92634,"lateness":0.028655},"2026-03-05":{"govLoss":0.002268,"uh":0.056822,"orders":16859,"couriers":2090,"adt":31.3,"hqdr":0.927992,"lateness":0.029531},"2026-03-06":{"govLoss":0.005464,"uh":0.092647,"orders":20335,"couriers":2307,"adt":34.0,"hqdr":0.91025,"lateness":0.042125},"2026-03-07":{"govLoss":0.003912,"uh":0.066153,"orders":22452,"couriers":2324,"adt":32.8,"hqdr":0.915018,"lateness":0.038896},"2026-03-08":{"govLoss":0.006309,"uh":0.067181,"orders":20795,"couriers":2157,"adt":32.4,"hqdr":0.912603,"lateness":0.036798},"2026-03-09":{"govLoss":0.002177,"uh":0.035593,"orders":14304,"couriers":1904,"adt":30.1,"hqdr":0.927125,"lateness":0.026148},"2026-03-10":{"govLoss":0.001866,"uh":0.04837,"orders":14831,"couriers":1978,"adt":30.3,"hqdr":0.928481,"lateness":0.026537},"2026-03-11":{"govLoss":0.002726,"uh":0.048275,"orders":16039,"couriers":1980,"adt":30.6,"hqdr":0.932591,"lateness":0.022762},"2026-03-12":{"govLoss":null,"uh":null,"orders":23,"couriers":1983,"adt":31.0,"hqdr":0.955975,"lateness":0.019355}}};
+
+
+let map, clusterGroup;
+let allEvents = [];
+let markers = [];
+let activeFilters = { severity: new Set(), type: new Set(), month: new Set(), country: new Set(), search: '', dateFrom: '', dateTo: '' };
+let countryGeoFeatures = {};
+let highlightLayer = null;
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: results => processData(results.data)
+  });
+}
+
+function processData(rows) {
+  const events = [];
+
+  for (const row of rows) {
+    const startDate = (row['Start Date'] || '').trim();
+    const endDate = (row['End Date'] || '').trim();
+    const city = (row['City'] || '').trim();
+    const name = (row['Event Name'] || '').trim();
+
+    if (!name || !startDate) continue;
+
+    const startYear = startDate.substring(0, 4);
+    const endYear = endDate ? endDate.substring(0, 4) : null;
+    if (startYear !== '2026' && endYear !== '2026') continue;
+
+    const severity = (row['Severity/Tier'] || '').trim();
+    const eventType = (row['Event Type'] || '').trim();
+    const subCategory = (row['Sub Category'] || '').trim();
+    const country = (row['Country'] || '').trim();
+    const month = parseInt(startDate.substring(5, 7), 10);
+    const isCountryWide = city.toLowerCase() === 'country wide' || !city;
+
+    if (isCountryWide) {
+      const codes = country.split(',').map(c => c.trim()).filter(Boolean);
+      for (const code of codes) {
+        const cities = COUNTRY_CITIES[code];
+        if (!cities) continue;
+        for (const [cityName, lat, lng] of cities) {
+          events.push({
+            name, startDate, endDate,
+            city: cityName,
+            country: COUNTRY_NAMES[code] || code,
+            countryCode: code,
+            severity, eventType, subCategory,
+            month, coords: [lat, lng], isCountryWide: true,
+            dateDisplay: formatDate(startDate, endDate)
+          });
+        }
+      }
+    } else {
+      const coords = geocode(city);
+      if (!coords) continue;
+      const countryDisplay = country.split(',').map(c => COUNTRY_NAMES[c.trim()] || c.trim()).join(', ');
+      events.push({
+        name, startDate, endDate, city, country: countryDisplay,
+        countryCode: country.split(',')[0].trim(),
+        severity, eventType, subCategory,
+        month, coords, isCountryWide: false,
+        dateDisplay: formatDate(startDate, endDate)
+      });
+    }
+  }
+
+  allEvents = events;
+  showMap();
+}
+
+function geocode(city) {
+  const key = city.toLowerCase().trim();
+  if (CITY_COORDS[key]) return CITY_COORDS[key];
+  const normalized = key.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (CITY_COORDS[normalized]) return CITY_COORDS[normalized];
+  for (const [k, v] of Object.entries(CITY_COORDS)) {
+    if (k.includes(key) || key.includes(k)) return v;
+  }
+  return null;
+}
+
+function formatDate(start, end) {
+  const fmt = d => {
+    const [y, m, day] = d.split('-');
+    return `${MONTH_NAMES[parseInt(m,10)-1]} ${parseInt(day,10)}`;
+  };
+  if (!end) return fmt(start) + ', ' + start.substring(0,4);
+  return fmt(start) + ' – ' + fmt(end) + ', ' + start.substring(0,4);
+}
+
+function showMap() {
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('map-screen').style.display = 'block';
+
+  map = L.map('map', {
+    zoomControl: false,
+    attributionControl: false
+  }).setView([62, 15], 5);
+
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.attribution({ position: 'bottomleft' }).addTo(map);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    maxZoom: 19
+  }).addTo(map);
+
+  clusterGroup = L.markerClusterGroup({
+    maxClusterRadius: 40,
+    spiderfyOnMaxZoom: true,
+    showCoverageOnHover: false,
+    iconCreateFunction: cluster => {
+      const count = cluster.getChildCount();
+      let size = 'small';
+      if (count >= 20) size = 'large';
+      else if (count >= 8) size = 'medium';
+      return L.divIcon({
+        html: '<div>' + count + '</div>',
+        className: 'marker-cluster marker-cluster-' + size,
+        iconSize: L.point(40, 40)
+      });
+    }
+  });
+
+  map.addLayer(clusterGroup);
+  loadCountryBoundaries();
+  buildFilters();
+  applyFilters();
+  setupFilterListeners();
+}
+
+async function loadCountryBoundaries() {
+  try {
+    const resp = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json');
+    const topology = await resp.json();
+    const geojson = topojson.feature(topology, topology.objects.countries);
+    const isoToCode = {};
+    for (const [code, iso] of Object.entries(COUNTRY_ISO_NUMERIC)) {
+      isoToCode[iso] = code;
+    }
+    for (const feature of geojson.features) {
+      const code = isoToCode[feature.id];
+      if (code) countryGeoFeatures[code] = feature;
+    }
+  } catch (e) {
+    console.warn('Could not load country boundaries:', e);
+  }
+}
+
+function buildFilters() {
+  const severities = [...new Set(allEvents.map(e => e.severity))].sort((a, b) => {
+    const order = { 'Severe': 0, 'High': 1, 'Medium': 2, 'Low': 3 };
+    return (order[a] ?? 9) - (order[b] ?? 9);
+  });
+  const types = [...new Set(allEvents.map(e => e.subCategory).filter(Boolean))].sort();
+  const months = [...new Set(allEvents.map(e => e.month))].sort((a, b) => a - b);
+  const countries = [...new Set(allEvents.map(e => e.countryCode))].sort();
+
+  const severityContainer = document.getElementById('severity-chips');
+  severities.forEach(s => {
+    const chip = document.createElement('div');
+    chip.className = `chip severity-${s.toLowerCase()} active`;
+    chip.textContent = s;
+    chip.dataset.value = s;
+    chip.addEventListener('click', () => toggleChip(chip, 'severity'));
+    severityContainer.appendChild(chip);
+    activeFilters.severity.add(s);
+  });
+
+  const typeContainer = document.getElementById('type-chips');
+  types.forEach(t => {
+    const chip = document.createElement('div');
+    chip.className = 'chip active';
+    chip.textContent = t;
+    chip.dataset.value = t;
+    chip.addEventListener('click', () => toggleChip(chip, 'type'));
+    typeContainer.appendChild(chip);
+    activeFilters.type.add(t);
+  });
+
+  const monthContainer = document.getElementById('month-chips');
+  months.forEach(m => {
+    const chip = document.createElement('div');
+    chip.className = 'chip active';
+    chip.textContent = MONTH_NAMES[m - 1];
+    chip.dataset.value = m;
+    chip.addEventListener('click', () => toggleChip(chip, 'month'));
+    monthContainer.appendChild(chip);
+    activeFilters.month.add(String(m));
+  });
+
+  const countryContainer = document.getElementById('country-chips');
+  countries.forEach(c => {
+    const chip = document.createElement('div');
+    chip.className = 'chip active';
+    chip.textContent = COUNTRY_NAMES[c] || c;
+    chip.dataset.value = c;
+    chip.addEventListener('click', () => toggleChip(chip, 'country'));
+    countryContainer.appendChild(chip);
+    activeFilters.country.add(c);
+  });
+}
+
+function toggleChip(chip, filterKey) {
+  const val = chip.dataset.value;
+  if (chip.classList.contains('active')) {
+    chip.classList.remove('active');
+    activeFilters[filterKey].delete(val);
+  } else {
+    chip.classList.add('active');
+    activeFilters[filterKey].add(val);
+  }
+  applyFilters();
+}
+
+function setupFilterListeners() {
+  document.getElementById('search-input').addEventListener('input', e => {
+    activeFilters.search = e.target.value.toLowerCase();
+    applyFilters();
+  });
+
+  document.getElementById('date-from').addEventListener('change', e => {
+    activeFilters.dateFrom = e.target.value;
+    applyFilters();
+  });
+
+  document.getElementById('date-to').addEventListener('change', e => {
+    activeFilters.dateTo = e.target.value;
+    applyFilters();
+  });
+
+  document.getElementById('date-clear-btn').addEventListener('click', () => {
+    document.getElementById('date-from').value = '';
+    document.getElementById('date-to').value = '';
+    activeFilters.dateFrom = '';
+    activeFilters.dateTo = '';
+    applyFilters();
+  });
+
+  document.getElementById('filter-toggle').addEventListener('click', () => {
+    const body = document.getElementById('filter-body');
+    const icon = document.querySelector('#filter-toggle .toggle-icon');
+    body.classList.toggle('collapsed');
+    icon.textContent = body.classList.contains('collapsed') ? '▶' : '▼';
+  });
+
+  document.getElementById('event-list-toggle').addEventListener('click', () => {
+    const body = document.getElementById('event-list-body');
+    const icon = document.querySelector('#event-list-toggle .toggle-icon');
+    body.classList.toggle('collapsed');
+    icon.textContent = body.classList.contains('collapsed') ? '▶' : '▼';
+  });
+
+  document.getElementById('date-copy-btn').addEventListener('click', () => {
+    const text = generateEventListText();
+    if (!text) return;
+    document.getElementById('modal-preview').textContent = text;
+    document.getElementById('copy-modal').classList.add('open');
+    const mcBtn = document.getElementById('modal-copy-btn');
+    mcBtn.textContent = 'Copy to Clipboard';
+    mcBtn.classList.remove('copied');
+  });
+
+  document.getElementById('modal-close').addEventListener('click', () => {
+    document.getElementById('copy-modal').classList.remove('open');
+  });
+
+  document.getElementById('copy-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+  });
+
+  document.getElementById('modal-copy-btn').addEventListener('click', () => {
+    const text = document.getElementById('modal-preview').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('modal-copy-btn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy to Clipboard'; btn.classList.remove('copied'); }, 2000);
+    });
+  });
+}
+
+function fmtDMY(dateStr) {
+  const [y, m, d] = dateStr.split('-');
+  return `${d}-${m}-${y}`;
+}
+
+function fmtDM(dateStr) {
+  const [y, m, d] = dateStr.split('-');
+  return `${d}-${m}`;
+}
+
+function generateEventListText() {
+  const from = activeFilters.dateFrom;
+  const to = activeFilters.dateTo;
+
+  const filtered = allEvents.filter(e => {
+    if (!activeFilters.severity.has(e.severity)) return false;
+    if (e.subCategory && !activeFilters.type.has(e.subCategory)) return false;
+    if (!activeFilters.month.has(String(e.month))) return false;
+    if (!activeFilters.country.has(e.countryCode)) return false;
+    if (activeFilters.search && !e.name.toLowerCase().includes(activeFilters.search)) return false;
+    if (from) { if ((e.endDate || e.startDate) < from) return false; }
+    if (to) { if (e.startDate > to) return false; }
+    return true;
+  });
+
+  if (filtered.length === 0) return '';
+
+  const eventGroups = {};
+  filtered.forEach(e => {
+    const key = `${e.name}|${e.startDate}|${e.endDate}`;
+    if (!eventGroups[key]) {
+      eventGroups[key] = { name: e.name, startDate: e.startDate, endDate: e.endDate, city: e.city, isCountryWide: e.isCountryWide, countryCodes: new Set() };
+    }
+    eventGroups[key].countryCodes.add(e.countryCode);
+    if (e.isCountryWide) eventGroups[key].isCountryWide = true;
+    if (!e.isCountryWide) eventGroups[key].city = e.city;
+  });
+
+  const grouped = Object.values(eventGroups).sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+  const byDate = {};
+  grouped.forEach(e => {
+    if (!byDate[e.startDate]) byDate[e.startDate] = [];
+    byDate[e.startDate].push(e);
+  });
+
+  const fromDisplay = from ? fmtDMY(from) : fmtDMY(grouped[0].startDate);
+  const toDisplay = to ? fmtDMY(to) : fmtDMY(grouped[grouped.length - 1].startDate);
+
+  let text = `Events Starting Between ${fromDisplay} → ${toDisplay}\n`;
+
+  const sortedDates = Object.keys(byDate).sort();
+  for (const date of sortedDates) {
+    text += `\n${fmtDMY(date)}\n`;
+    for (const e of byDate[date]) {
+      const flags = [...e.countryCodes].map(c => COUNTRY_FLAGS[c] || '').filter(Boolean).join('');
+      const dateRange = e.endDate ? `${fmtDM(e.startDate)} -> ${fmtDM(e.endDate)}` : fmtDM(e.startDate);
+      const scope = e.isCountryWide ? 'Country wide' : e.city;
+      text += `${flags} ${e.name} — ${dateRange} (${scope})\n`;
+    }
+  }
+
+  return text.trim();
+}
+
+function getDatesInRange(startDate, endDate) {
+  const dates = [];
+  const end = endDate || startDate;
+  let current = new Date(startDate + 'T12:00:00');
+  const last = new Date(end + 'T12:00:00');
+  while (current <= last) {
+    const y = current.getFullYear();
+    const m = String(current.getMonth() + 1).padStart(2, '0');
+    const d = String(current.getDate()).padStart(2, '0');
+    dates.push(`${y}-${m}-${d}`);
+    current.setDate(current.getDate() + 1);
+  }
+  return dates;
+}
+
+function colorClass(metric, value) {
+  if (value === null || value === undefined) return 'metric-na';
+  if (metric === 'govLoss') {
+    if (value <= 0.005) return 'metric-good';
+    if (value <= 0.02) return 'metric-warn';
+    return 'metric-bad';
+  }
+  if (metric === 'uh') {
+    if (value <= 0.05) return 'metric-good';
+    if (value <= 0.12) return 'metric-warn';
+    return 'metric-bad';
+  }
+  if (metric === 'adt') {
+    if (value <= 35) return 'metric-good';
+    if (value <= 42) return 'metric-warn';
+    return 'metric-bad';
+  }
+  if (metric === 'hqdr') {
+    if (value >= 0.94) return 'metric-good';
+    if (value >= 0.90) return 'metric-warn';
+    return 'metric-bad';
+  }
+  if (metric === 'lateness') {
+    if (value <= 0.025) return 'metric-good';
+    if (value <= 0.05) return 'metric-warn';
+    return 'metric-bad';
+  }
+  return '';
+}
+
+function fmtPct(v) {
+  if (v === null || v === undefined) return 'N/A';
+  return (v * 100).toFixed(2) + '%';
+}
+
+function fmtNum(v) {
+  if (v === null || v === undefined) return 'N/A';
+  return v.toLocaleString('en');
+}
+
+function showEventDetail(event) {
+  const unique = deduplicateEvents(allEvents.filter(e =>
+    e.name === event.name && e.startDate === event.startDate && e.endDate === event.endDate
+  ));
+  const countryCodes = [...new Set(unique.map(e => e.countryCode))].sort();
+
+  const panel = document.getElementById('event-list-panel');
+  panel.classList.add('detail-mode');
+  panel._detailCountryCodes = countryCodes;
+  panel._detailEvent = event;
+  panel._detailActiveCountry = event.countryCode || countryCodes[0];
+
+  renderDetailPanel();
+}
+
+function renderDetailPanel() {
+  const panel = document.getElementById('event-list-panel');
+  const e = panel._detailEvent;
+  const countryCodes = panel._detailCountryCodes;
+  const activeCountry = panel._detailActiveCountry;
+
+  const badgeClass = `badge-${e.severity.toLowerCase()}`;
+  const dates = getDatesInRange(e.startDate, e.endDate);
+
+  let countryTabsHtml = '';
+  if (countryCodes.length > 1) {
+    countryTabsHtml = `<div class="detail-country-tabs">${
+      countryCodes.map(c =>
+        `<button class="country-tab${c === activeCountry ? ' active' : ''}" data-code="${c}">${COUNTRY_NAMES[c] || c}</button>`
+      ).join('')
+    }</div>`;
+  }
+
+  const countryData = METRICS_DATA[activeCountry] || {};
+  const hasAnyData = dates.some(d => countryData[d]);
+
+  let tableHtml = '';
+  if (!hasAnyData) {
+    tableHtml = '<div class="detail-no-data">No metrics data available for this date range</div>';
+  } else {
+    const rows = dates.map(d => {
+      const m = countryData[d];
+      if (!m) return `<tr><td>${fmtDM(d)}</td><td class="metric-na" colspan="7" style="text-align:center">No data</td></tr>`;
+      return `<tr>
+        <td>${fmtDM(d)}</td>
+        <td class="${colorClass('govLoss', m.govLoss)}">${fmtPct(m.govLoss)}</td>
+        <td class="${colorClass('uh', m.uh)}">${fmtPct(m.uh)}</td>
+        <td>${fmtNum(m.orders)}</td>
+        <td>${fmtNum(m.couriers)}</td>
+        <td class="${colorClass('adt', m.adt)}">${m.adt !== null ? m.adt + ' min' : 'N/A'}</td>
+        <td class="${colorClass('hqdr', m.hqdr)}">${fmtPct(m.hqdr)}</td>
+        <td class="${colorClass('lateness', m.lateness)}">${fmtPct(m.lateness)}</td>
+      </tr>`;
+    }).join('');
+
+    tableHtml = `<div class="metrics-scroll"><table class="metrics-table">
+      <thead><tr><th>Date</th><th>GOV%</th><th>UH%</th><th>Orders</th><th>CPs</th><th>ADT</th><th>HQDR</th><th>Late%</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  const countryLabel = countryCodes.length > 1 ? '' : (COUNTRY_NAMES[activeCountry] || activeCountry);
+  panel.innerHTML = `
+    <div class="detail-header">
+      <button class="detail-back-btn" id="detail-back">&larr; Back to list</button>
+      <div class="detail-title-row">
+        <span class="severity-dot" style="background:${SEVERITY_COLORS[e.severity] || '#6c7cff'}"></span>
+        <span class="detail-title">${e.name}</span>
+        <span class="popup-badge ${badgeClass}">${e.severity}</span>
+      </div>
+    </div>
+    <div class="detail-info">
+      <span>${e.dateDisplay}</span>
+      <span>${e.isCountryWide ? 'Country Wide' : e.city}</span>
+      ${countryLabel ? `<span>${countryLabel}</span>` : ''}
+    </div>
+    ${countryTabsHtml}
+    ${tableHtml}
+  `;
+
+  document.getElementById('detail-back').addEventListener('click', hideEventDetail);
+
+  panel.querySelectorAll('.country-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      panel._detailActiveCountry = tab.dataset.code;
+      renderDetailPanel();
+    });
+  });
+}
+
+function hideEventDetail() {
+  const panel = document.getElementById('event-list-panel');
+  panel.classList.remove('detail-mode');
+  delete panel._detailCountryCodes;
+  delete panel._detailEvent;
+  delete panel._detailActiveCountry;
+
+  panel.innerHTML = `
+    <div class="event-list-header" id="event-list-toggle">
+      <span>Events <span id="event-list-count"></span></span>
+      <span class="toggle-icon">▼</span>
+    </div>
+    <div class="event-list-body" id="event-list-body"></div>
+  `;
+
+  document.getElementById('event-list-toggle').addEventListener('click', () => {
+    const body = document.getElementById('event-list-body');
+    const icon = document.querySelector('#event-list-toggle .toggle-icon');
+    body.classList.toggle('collapsed');
+    icon.textContent = body.classList.contains('collapsed') ? '▶' : '▼';
+  });
+
+  applyFilters();
+}
+
+function applyFilters() {
+  const filtered = allEvents.filter(e => {
+    if (!activeFilters.severity.has(e.severity)) return false;
+    if (e.subCategory && !activeFilters.type.has(e.subCategory)) return false;
+    if (!activeFilters.month.has(String(e.month))) return false;
+    if (!activeFilters.country.has(e.countryCode)) return false;
+    if (activeFilters.search && !e.name.toLowerCase().includes(activeFilters.search)) return false;
+    if (activeFilters.dateFrom) {
+      const eventEnd = e.endDate || e.startDate;
+      if (eventEnd < activeFilters.dateFrom) return false;
+    }
+    if (activeFilters.dateTo) {
+      if (e.startDate > activeFilters.dateTo) return false;
+    }
+    return true;
+  });
+
+  updateMap(filtered);
+  updateStats(filtered);
+  updateEventList(filtered);
+  updateCountryHighlights(filtered);
+
+  const copyBtn = document.getElementById('date-copy-btn');
+  if (activeFilters.dateFrom || activeFilters.dateTo) {
+    copyBtn.classList.add('visible');
+  } else {
+    copyBtn.classList.remove('visible');
+  }
+}
+
+function updateCountryHighlights(filtered) {
+  if (highlightLayer) {
+    map.removeLayer(highlightLayer);
+    highlightLayer = null;
+  }
+
+  const hasDateFilter = activeFilters.dateFrom || activeFilters.dateTo;
+  if (!hasDateFilter || Object.keys(countryGeoFeatures).length === 0) return;
+
+  const countriesWithEvents = new Set();
+  filtered.forEach(e => countriesWithEvents.add(e.countryCode));
+
+  const features = [];
+  for (const [code, feature] of Object.entries(countryGeoFeatures)) {
+    if (countriesWithEvents.has(code)) {
+      features.push(feature);
+    }
+  }
+
+  if (features.length === 0) return;
+
+  highlightLayer = L.geoJSON({ type: 'FeatureCollection', features }, {
+    style: {
+      fillColor: '#6c7cff',
+      fillOpacity: 0.12,
+      color: '#6c7cff',
+      weight: 2,
+      opacity: 0.6,
+      dashArray: '6 4'
+    },
+    interactive: false
+  }).addTo(map);
+
+  highlightLayer.bringToBack();
+}
+
+function updateMap(events) {
+  clusterGroup.clearLayers();
+  markers = [];
+
+  const cityGroups = {};
+  events.forEach(e => {
+    const key = e.coords.join(',');
+    if (!cityGroups[key]) cityGroups[key] = [];
+    cityGroups[key].push(e);
+  });
+
+  for (const [key, cityEvents] of Object.entries(cityGroups)) {
+    cityEvents.forEach((e, i) => {
+      const jitter = cityEvents.length > 1 ? 0.002 : 0;
+      const angle = (2 * Math.PI * i) / cityEvents.length;
+      const lat = e.coords[0] + jitter * Math.cos(angle);
+      const lng = e.coords[1] + jitter * Math.sin(angle);
+
+      const color = SEVERITY_COLORS[e.severity] || '#6c7cff';
+      let marker;
+      if (e.isCountryWide) {
+        const size = e.severity === 'Severe' ? 16 : e.severity === 'High' ? 14 : e.severity === 'Medium' ? 12 : 10;
+        marker = L.marker([lat, lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div style="width:${size}px;height:${size}px;background:${color};opacity:0.85;transform:rotate(45deg);border:2px solid rgba(255,255,255,0.4);"></div>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2]
+          })
+        });
+      } else {
+        marker = L.circleMarker([lat, lng], {
+          radius: e.severity === 'Severe' ? 9 : e.severity === 'High' ? 7 : e.severity === 'Medium' ? 6 : 5,
+          fillColor: color,
+          fillOpacity: 0.85,
+          color: color,
+          weight: 2,
+          opacity: 0.4
+        });
+      }
+
+      const badgeClass = `badge-${e.severity.toLowerCase()}`;
+      marker.bindPopup(`
+        <div class="popup-content">
+          <h3>${e.name}</h3>
+          <div class="popup-row"><span class="popup-label">Date</span><span>${e.dateDisplay}</span></div>
+          <div class="popup-row"><span class="popup-label">City</span><span>${e.city}</span></div>
+          ${e.isCountryWide ? '<div class="popup-row"><span class="popup-label">Scope</span><span>Country Wide</span></div>' : ''}
+          <div class="popup-row"><span class="popup-label">Country</span><span>${e.country}</span></div>
+          <div class="popup-row"><span class="popup-label">Severity</span><span class="popup-badge ${badgeClass}">${e.severity}</span></div>
+          <div class="popup-row"><span class="popup-label">Type</span><span>${e.eventType}</span></div>
+          ${e.subCategory ? `<div class="popup-row"><span class="popup-label">Category</span><span>${e.subCategory}</span></div>` : ''}
+          <button class="popup-metrics-btn" data-popup-metrics>View Metrics</button>
+        </div>
+      `, { maxWidth: 280 });
+      marker.on('popupopen', () => {
+        const btn = marker.getPopup().getElement().querySelector('[data-popup-metrics]');
+        if (btn) btn.addEventListener('click', () => { map.closePopup(); showEventDetail(e); });
+      });
+
+      marker._eventData = e;
+      markers.push(marker);
+      clusterGroup.addLayer(marker);
+    });
+  }
+}
+
+function deduplicateEvents(events) {
+  const seen = new Map();
+  const result = [];
+  events.forEach(e => {
+    const key = `${e.name}|${e.startDate}|${e.endDate}|${e.countryCode}|${e.isCountryWide}`;
+    if (!seen.has(key)) {
+      seen.set(key, e);
+      result.push(e);
+    }
+  });
+  return result;
+}
+
+function updateStats(events) {
+  const unique = deduplicateEvents(events);
+  const counts = { Severe: 0, High: 0, Medium: 0, Low: 0 };
+  unique.forEach(e => { if (counts[e.severity] !== undefined) counts[e.severity]++; });
+  document.getElementById('stat-severe').textContent = counts.Severe;
+  document.getElementById('stat-high').textContent = counts.High;
+  document.getElementById('stat-medium').textContent = counts.Medium;
+  document.getElementById('stat-low').textContent = counts.Low;
+  document.getElementById('stat-total').textContent = unique.length;
+}
+
+function updateEventList(events) {
+  const panel = document.getElementById('event-list-panel');
+  if (panel.classList.contains('detail-mode')) return;
+  const unique = deduplicateEvents(events);
+  const sorted = [...unique].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const container = document.getElementById('event-list-body');
+  document.getElementById('event-list-count').textContent = `(${sorted.length})`;
+
+  container.innerHTML = sorted.map((e, i) => `
+    <div class="event-item" data-idx="${i}">
+      <div class="ev-name">
+        <span class="severity-dot" style="background:${SEVERITY_COLORS[e.severity] || '#6c7cff'}"></span>
+        ${e.name}
+      </div>
+      <div class="ev-meta">${e.dateDisplay} · ${e.isCountryWide ? 'Country Wide' : e.city}, ${e.country}</div>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.event-item').forEach((el, i) => {
+    el.addEventListener('click', () => {
+      showEventDetail(sorted[i]);
+    });
+  });
+}
+</script>
+</body>
+</html>
