@@ -322,6 +322,9 @@
   .wf-step-body { font-size: 13px; color: var(--text-secondary); }
   .wf-step-body .card { margin: 10px 0 0 0; border: none; padding: 12px; background: var(--bg); }
   .wf-step-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .wf-activation-table th, .wf-activation-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  .wf-activation-table thead { background: var(--bg); }
+  .wf-time-input { padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; text-align: center; }
   .wf-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--card); color: var(--text); transition: all 0.15s; }
   .wf-btn:hover { border-color: var(--blue); color: var(--blue); }
   .wf-btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
@@ -1186,6 +1189,12 @@ function getWfState(ev) {
       activationDecision: '',
       activationBudget: '',
       commercialSteps: [false, false, false],
+      // New E2E workflow fields
+      scanResults: null,       // [{city, fleetName, peakUH, predictedTotal, lyTotalSpend, flaggedHours, peakBlocks, boost, ...}]
+      selectedCities: [],      // [{city, fleetName, timeStart, timeEnd, boost, predictedSpend, lySpend}]
+      planConfirmed: false,
+      actualsLoaded: false,
+      actuals: null,           // [{city, actualUH, actualSpend, actualOrders, predictedUH, predictedSpend}]
     };
   }
   return wfState[key];
@@ -1473,13 +1482,13 @@ function renderOpsLane(ev, st) {
   }
   html += '</div></div>';
 
-  // Step 2: Cost Forecast
+  // Step 2: Activation Selection
   const s2class = stepClass(1, currentStep);
   const s2status = stepStatusLabel(1, currentStep);
   html += `<div class="wf-step ${s2class}">
     <div class="wf-step-header">
       <span class="wf-step-num ${s2class}">2</span>
-      <span class="wf-step-title">Cost Forecast</span>
+      <span class="wf-step-title">Activation Selection</span>
       <span class="wf-step-status ${s2class}">${s2status}</span>
     </div>
     <div class="wf-step-body">`;
@@ -1487,78 +1496,109 @@ function renderOpsLane(ev, st) {
   if (currentStep < 1) {
     html += '<p>Complete severity assessment first.</p>';
   } else if (currentStep === 1) {
-    if (st.forecastRun && st.forecastSummary) {
-      const fs = st.forecastSummary;
-      html += `<div class="card">
-        <table class="wf-summary-table">
-          <tr><td>Predicted Daily Orders</td><td><strong>${Math.round(fs.predictedOrders || 0).toLocaleString()}</strong></td></tr>
-          <tr><td>Predicted UH%</td><td><strong>${((fs.predictedUH || 0)*100).toFixed(1)}%</strong></td></tr>
-          <tr><td>Predicted Activation Cost</td><td><strong>${Math.round(fs.predictedCost || 0).toLocaleString()} EUR</strong></td></tr>
-          <tr><td>Boost Timeframes</td><td><strong>${fs.timeframes || 'None'}</strong></td></tr>
-        </table>
-      </div>
-      <div class="wf-step-actions">
-        <button class="wf-btn" onclick="wfOpenFullForecast()">View Full Forecast</button>
-        <button class="wf-btn primary" onclick="wfCompleteForecast()">Confirm &amp; Continue</button>
+    if (st.scanResults && st.scanResults.length > 0) {
+      html += `<p style="margin-bottom:8px;">Select cities to activate. Adjust timeframes and boost levels as needed.</p>`;
+      html += `<div style="overflow-x:auto;"><table class="wf-activation-table" style="width:100%;font-size:12px;border-collapse:collapse;">
+        <thead><tr>
+          <th style="width:30px;"><input type="checkbox" id="wfSelectAll" onchange="wfToggleAllCities(this.checked)" checked></th>
+          <th>City</th><th>Peak UH%</th><th>Hours</th><th>Time Start</th><th>Time End</th><th>Boost</th><th>Pred. Spend</th><th>LY Spend</th>
+        </tr></thead><tbody>`;
+      st.scanResults.forEach((c, i) => {
+        const isSelected = st.selectedCities.some(s => s.city === c.city);
+        const sel = st.selectedCities.find(s => s.city === c.city);
+        const timeStart = sel ? sel.timeStart : (c.peakBlocks ? c.peakBlocks.split('–')[0] || '08' : '08');
+        const timeEnd = sel ? sel.timeEnd : (c.peakBlocks ? c.peakBlocks.split(',')[0]?.split('–')[1] || '22' : '22');
+        const boost = sel ? sel.boost : (c.boost ? Math.round(c.boost * 100) : 40);
+        html += `<tr style="border-bottom:1px solid var(--border);">
+          <td><input type="checkbox" class="wf-city-check" data-idx="${i}" ${isSelected ? 'checked' : ''} onchange="wfToggleCity(${i})"></td>
+          <td style="font-weight:600;">${escapeHtml(c.city)}</td>
+          <td style="${c.peakUH >= 0.14 ? 'color:var(--danger);font-weight:600;' : ''}">${(c.peakUH * 100).toFixed(1)}%</td>
+          <td>${c.flaggedHours}h</td>
+          <td><input type="number" class="wf-time-input" id="wfTS${i}" min="0" max="23" value="${timeStart}" style="width:45px;" onchange="wfUpdateCitySelection(${i})"></td>
+          <td><input type="number" class="wf-time-input" id="wfTE${i}" min="0" max="23" value="${timeEnd}" style="width:45px;" onchange="wfUpdateCitySelection(${i})"></td>
+          <td><input type="number" class="wf-time-input" id="wfBoost${i}" min="0" max="100" value="${boost}" style="width:50px;" onchange="wfUpdateCitySelection(${i})">%</td>
+          <td>${c.predictedTotal > 0 ? fmtEur(c.predictedTotal) : '-'}</td>
+          <td style="color:var(--text-secondary);">${c.lyTotalSpend > 0 ? fmtEur(c.lyTotalSpend) : '-'}</td>
+        </tr>`;
+      });
+      html += `</tbody></table></div>`;
+      const totalSelected = st.selectedCities.length;
+      const totalSpend = st.selectedCities.reduce((s, c) => s + (c.predictedSpend || 0), 0);
+      html += `<div style="margin-top:12px;padding:10px;background:var(--bg);border-radius:8px;display:flex;gap:16px;align-items:center;font-size:13px;">
+        <span><strong>${totalSelected}</strong> cities selected</span>
+        <span>Est. total spend: <strong>${fmtEur(totalSpend)}</strong></span>
+      </div>`;
+      html += `<div class="wf-step-actions" style="margin-top:12px;">
+        <button class="wf-btn primary" onclick="wfConfirmActivations()">Confirm Activations</button>
       </div>`;
     } else {
-      html += `<p>Run the forecaster for this event to generate cost and KPI predictions.</p>
+      html += `<p>Run the country scan for this event to see which cities need activation.</p>
       <div class="wf-step-actions">
-        <button class="wf-btn primary" onclick="wfRunForecast()">Run Forecast</button>
+        <button class="wf-btn primary" onclick="wfRunCountryScan()">Run Country Scan</button>
+        <button class="wf-btn" onclick="wfRunForecast()">Run Single City</button>
       </div>`;
     }
   } else {
-    if (st.forecastSummary) {
-      const fs = st.forecastSummary;
-      html += `<table class="wf-summary-table">
-        <tr><td>Orders</td><td>${Math.round(fs.predictedOrders || 0).toLocaleString()}/day</td>
-            <td>UH%</td><td>${((fs.predictedUH || 0)*100).toFixed(1)}%</td></tr>
-        <tr><td>Cost</td><td>${Math.round(fs.predictedCost || 0).toLocaleString()} EUR</td>
-            <td>Timeframes</td><td>${fs.timeframes || 'None'}</td></tr>
-      </table>`;
-    }
+    const n = st.selectedCities.length;
+    const totalSpend = st.selectedCities.reduce((s, c) => s + (c.predictedSpend || 0), 0);
+    html += `<div style="display:flex;gap:16px;align-items:center;font-size:13px;">
+      <span><strong>${n}</strong> cities confirmed</span>
+      <span>Budget: <strong>${fmtEur(totalSpend)}</strong></span>
+    </div>`;
   }
   html += '</div></div>';
 
-  // Step 3: Activation Decision
+  // Step 3: Activation Plan
   const s3class = stepClass(2, currentStep);
   const s3status = stepStatusLabel(2, currentStep);
   html += `<div class="wf-step ${s3class}">
     <div class="wf-step-header">
       <span class="wf-step-num ${s3class}">3</span>
-      <span class="wf-step-title">Activation Decision</span>
+      <span class="wf-step-title">Activation Plan</span>
       <span class="wf-step-status ${s3class}">${s3status}</span>
     </div>
     <div class="wf-step-body">`;
 
   if (currentStep < 2) {
-    html += '<p>Complete the forecast first.</p>';
+    html += '<p>Confirm activations first.</p>';
   } else if (currentStep === 2) {
-    html += `<p>Review the forecast and decide on activation.</p>
-      <div class="wf-decision-grid">
-        <div class="wf-decision-field">
-          <label>Decision</label>
-          <select id="wfActDecision">
-            <option value="">-- Select --</option>
-            <option value="Approve">Approve Activation</option>
-            <option value="Reject">No Activation Needed</option>
-            <option value="Monitor">Monitor (decide later)</option>
-          </select>
-        </div>
-        <div class="wf-decision-field">
-          <label>Budget (EUR)</label>
-          <input type="number" id="wfActBudget" placeholder="e.g. 2500" value="${st.activationBudget || (st.forecastSummary ? Math.round(st.forecastSummary.predictedCost || 0) : '')}">
-        </div>
-      </div>
-      <div class="wf-step-actions" style="margin-top:12px;">
-        <button class="wf-btn primary" onclick="wfCompleteDecision()">Confirm Decision</button>
-      </div>`;
+    html += renderPlanDocPreview(ev, st);
+    html += `<div class="wf-step-actions" style="margin-top:12px;">
+      <button class="wf-btn primary" onclick="wfCopyPlanToClipboard()">Copy to Clipboard</button>
+      <button class="wf-btn" onclick="wfFinalizePlan()">Mark Plan Complete</button>
+    </div>`;
   } else {
-    const dec = st.activationDecision;
-    const decColor = dec === 'Approve' ? 'var(--success)' : dec === 'Reject' ? 'var(--danger)' : 'var(--warning)';
-    html += `<div style="display:flex;gap:16px;align-items:center;">
-      <span style="font-weight:700;color:${decColor};">${dec === 'Approve' ? 'Approved' : dec === 'Reject' ? 'Rejected' : 'Monitoring'}</span>
-      ${st.activationBudget ? `<span>Budget: <strong>${parseInt(st.activationBudget).toLocaleString()} EUR</strong></span>` : ''}
+    html += `<span style="color:var(--success);font-weight:600;">Plan confirmed and exported.</span>`;
+  }
+  html += '</div></div>';
+
+  // Step 4: Post-Event Review
+  const today = formatDate(new Date());
+  const eventEnd = ev.end || ev.start || '';
+  const isPast = eventEnd && eventEnd < today;
+  const s4class = isPast && currentStep >= 3 ? 'active' : (currentStep > 3 ? 'done' : 'pending');
+  const s4status = currentStep > 3 ? 'Done' : (isPast && currentStep >= 3 ? 'In Progress' : 'Pending');
+  html += `<div class="wf-step ${s4class}">
+    <div class="wf-step-header">
+      <span class="wf-step-num ${s4class}">4</span>
+      <span class="wf-step-title">Post-Event Review</span>
+      <span class="wf-step-status ${s4class}">${s4status}</span>
+    </div>
+    <div class="wf-step-body">`;
+
+  if (!isPast) {
+    html += `<p>Available after the event (${eventEnd ? formatDisplayDate(eventEnd) : 'TBD'}).</p>`;
+  } else if (currentStep < 3) {
+    html += `<p>Complete the activation plan first.</p>`;
+  } else if (!st.actualsLoaded) {
+    html += `<p>Event has passed. Pull actual data to compare against predictions.</p>
+    <div class="wf-step-actions">
+      <button class="wf-btn primary" onclick="wfPullActuals()">Pull Actuals from Snowflake</button>
+    </div>`;
+  } else {
+    html += renderPostMortemPreview(ev, st);
+    html += `<div class="wf-step-actions" style="margin-top:12px;">
+      <button class="wf-btn primary" onclick="wfCopyPostMortemToClipboard()">Copy Post-Mortem to Clipboard</button>
     </div>`;
   }
   html += '</div></div>';
@@ -1598,9 +1638,9 @@ function renderCommercialLane(ev, st) {
 }
 
 function renderMergeSection(ev, st) {
-  const opsComplete = st.opsStep >= 3;
+  const planComplete = st.opsStep >= 3;
   const commercialComplete = st.commercialSteps.every(Boolean);
-  const allComplete = opsComplete && commercialComplete;
+  const allComplete = planComplete && commercialComplete;
   const today = formatDate(new Date());
   const eventEnd = ev.end || ev.start || '';
   const isPast = eventEnd && eventEnd < today;
@@ -1612,7 +1652,7 @@ function renderMergeSection(ev, st) {
   const pmBtn = document.getElementById('wfPostMortemBtn');
   const pmDesc = document.getElementById('wfPostMortemDesc');
 
-  if (opsComplete) {
+  if (planComplete) {
     preCard.classList.remove('locked');
     preBtn.disabled = false;
     preDesc.textContent = allComplete
@@ -1621,13 +1661,17 @@ function renderMergeSection(ev, st) {
   } else {
     preCard.classList.add('locked');
     preBtn.disabled = true;
-    preDesc.textContent = 'Complete the ops lane to generate the pre-event plan.';
+    preDesc.textContent = 'Complete the ops activation plan to generate the pre-event plan.';
   }
 
-  if (isPast) {
+  if (isPast && st.actualsLoaded) {
     pmCard.classList.remove('locked');
     pmBtn.disabled = false;
-    pmDesc.textContent = 'Event has passed. Generate the post-mortem report.';
+    pmDesc.textContent = 'Actuals loaded. View the post-mortem comparison.';
+  } else if (isPast) {
+    pmCard.classList.remove('locked');
+    pmBtn.disabled = false;
+    pmDesc.textContent = 'Event has passed. Pull actuals via Step 4 above, or generate basic post-mortem.';
   } else {
     pmCard.classList.add('locked');
     pmBtn.disabled = true;
@@ -1704,6 +1748,424 @@ function wfToggleCommercialStep(idx) {
   renderWorkflow();
 }
 
+// --- Activation Selection helpers ---
+
+async function wfRunCountryScan() {
+  const ev = wfCurrentEvent;
+  const st = getWfState(ev);
+  const countries = (ev.country || '').split(',').map(c => c.trim()).filter(Boolean);
+  if (countries.length === 0) { alert('No countries defined for this event.'); return; }
+
+  const tyStart = ev.start;
+  const tyEnd = ev.end || ev.start;
+  const evYear = parseInt(tyStart.split('-')[0]);
+  const currentYear = new Date().getFullYear();
+  let lyStart, lyEnd;
+  if (evYear >= currentYear) {
+    if (ev.lyDate) {
+      lyStart = ev.lyDate;
+      const dur = Math.round((parseDate(tyEnd) - parseDate(tyStart)) / 86400000);
+      const lyEndDate = new Date(parseDate(lyStart));
+      lyEndDate.setDate(lyEndDate.getDate() + dur);
+      lyEnd = formatDate(lyEndDate);
+    } else {
+      lyStart = shiftDate(tyStart, -1);
+      lyEnd = shiftDate(tyEnd, -1);
+    }
+  } else {
+    lyStart = tyStart; lyEnd = tyEnd;
+  }
+  if (!lyStart || !lyEnd) { alert('Cannot determine LY dates.'); return; }
+
+  const lane = document.getElementById('wfOpsLane');
+  const step2body = lane.querySelectorAll('.wf-step')[1]?.querySelector('.wf-step-body');
+  const updateProgress = (msg) => { if (step2body) step2body.innerHTML = `<p>${msg}</p>`; };
+  updateProgress('Scanning cities... loading parameters.');
+
+  try {
+    const [martinParams, cpdoCities] = await Promise.all([loadMartinParams(), loadCPDO(countries[0])]);
+    const allResults = [];
+
+    for (const cc of countries) {
+      const martinKey = getMartinCountryKey(cc, martinParams);
+      const countryParams = martinParams[martinKey] || null;
+      const cpih = countryParams ? countryParams.cpih : 0;
+      const fxRate = getCurrencyRate(cc);
+
+      updateProgress(`Fetching cities for ${cc}...`);
+      const fleetSQL = `SELECT fleet_name, city FROM courier.fleet_supply_hours WHERE country = '${cc}' AND report_time_local >= DATEADD('year', -2, CURRENT_DATE()) GROUP BY fleet_name, city ORDER BY city`;
+      const fleetResp = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: fleetSQL }) });
+      const fleetData = await fleetResp.json();
+      if (fleetData.error || !fleetData.rows || fleetData.rows.length === 0) {
+        console.warn(`[wfScan] No fleets found for ${cc}:`, fleetData.error || 'empty');
+        continue;
+      }
+      const fleets = fleetData.rows.map(r => ({ fleetName: r[0], displayName: r[1] }));
+
+      const comparisonDates = buildComparisonDates(lyStart, WINDOW_WEEKS);
+      const tyEventStart = parseDate(tyStart);
+      const tyEventDow = tyEventStart.getDay();
+      const sfDow = tyEventDow === 0 ? 7 : tyEventDow;
+      const tyEventDays = Math.round((parseDate(tyEnd) - tyEventStart) / 86400000) + 1;
+
+      const BATCH_SIZE = 3;
+      for (let i = 0; i < fleets.length; i += BATCH_SIZE) {
+        const batch = fleets.slice(i, i + BATCH_SIZE);
+        updateProgress(`${cc}: scanning city ${i + 1}–${Math.min(i + BATCH_SIZE, fleets.length)} of ${fleets.length}...`);
+        const batchResults = await Promise.all(batch.map(async ({ fleetName, displayName }) => {
+          try {
+            const panelSQL = buildHourlyPanelSQL(cc, displayName, comparisonDates, fleetName);
+            const tyBaselineSQL = buildTYBaselineSQL(cc, displayName, evYear >= currentYear ? tyStart : shiftDate(tyStart, 1), 3, fleetName);
+            const [panelResult, tyBaselineResult] = await Promise.all([
+              fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: panelSQL }) }).then(r => r.json()),
+              fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: tyBaselineSQL }) }).then(r => r.json()),
+            ]);
+            if (panelResult.error) { console.warn(`[wfScan] Panel error for ${displayName}:`, panelResult.error); return null; }
+            if (tyBaselineResult.error) { console.warn(`[wfScan] TY baseline error for ${displayName}:`, tyBaselineResult.error); return null; }
+            const panelRows = panelResult.rows || [];
+            const tyBaselineRows = tyBaselineResult.rows || [];
+            if (panelRows.length === 0 && tyBaselineRows.length === 0) return null;
+
+            const { hourly: lyResiduals, overallConfidence } = fitHourlyBaseline(panelRows, comparisonDates, cpih, fxRate);
+            const tyBaseline = computeTYBaseline(tyBaselineRows);
+            const hourlyForecast = forecastHourly(tyBaseline, lyResiduals);
+            const cpdoEntry = cpdoCities ? cpdoCities[displayName] : null;
+            const spendBreakdown = estimateHourlySpend(hourlyForecast, cpdoEntry, sfDow);
+            const predictedTotal = spendBreakdown.totalSpend * tyEventDays;
+
+            const eventDateIso = comparisonDates.find(d => d.isEvent)?.iso || '';
+            let lyActSpend = 0, lyBonusSpend = 0;
+            for (const row of panelRows) {
+              const rowDt = typeof row[0] === 'string' ? row[0].slice(0, 10) : String(row[0]).slice(0, 10);
+              if (rowDt === eventDateIso) {
+                lyActSpend += Number(row[9]) || 0;
+                lyBonusSpend += Number(row[10]) || 0;
+              }
+            }
+            lyActSpend /= fxRate; lyBonusSpend /= fxRate;
+            const lyTotalSpend = lyActSpend + lyBonusSpend;
+
+            const opHoursFc = hourlyForecast.filter(h => h.hr >= OPERATING_HOURS_START && h.hr < OPERATING_HOURS_END);
+            const peakUH = opHoursFc.length > 0 ? Math.max(...opHoursFc.map(h => h.predictedUH)) : 0;
+            const flagged = opHoursFc.filter(h => h.predictedUH > 0.07);
+            const peakHours = groupConsecutiveHours(flagged.map(h => ({ hour: h.hr, hourUH: h.predictedUH })));
+            const peakBlocks = peakHours.map(b => `${String(b.from).padStart(2,'0')}–${String(b.to).padStart(2,'0')}`).join(', ') || '-';
+            const boost = getBoostFromUH(peakUH);
+            const needsAction = peakUH > 0.07 || predictedTotal > 0;
+
+            return { city: displayName, fleetName, country: cc, peakUH, predictedTotal, lyTotalSpend, flaggedHours: flagged.length, peakBlocks, boost, needsAction, confidence: overallConfidence };
+          } catch (e) {
+            console.warn(`[wfScan] Error processing ${displayName}:`, e.message);
+            return null;
+          }
+        }));
+        batchResults.filter(Boolean).forEach(r => allResults.push(r));
+      }
+    }
+
+    allResults.sort((a, b) => b.predictedTotal - a.predictedTotal);
+    st.scanResults = allResults;
+
+    st.selectedCities = allResults.filter(c => c.needsAction && c.peakUH >= 0.07).map(c => ({
+      city: c.city, fleetName: c.fleetName, country: c.country,
+      timeStart: c.peakBlocks !== '-' ? c.peakBlocks.split('–')[0] : '08',
+      timeEnd: c.peakBlocks !== '-' ? c.peakBlocks.split(',')[0]?.split('–')[1] || '22' : '22',
+      boost: c.boost ? Math.round(c.boost * 100) : 40,
+      predictedSpend: c.predictedTotal, lySpend: c.lyTotalSpend,
+    }));
+
+    if (allResults.length === 0) {
+      updateProgress('Scan complete — no cities found with data for the selected dates.');
+    } else {
+      renderWorkflow();
+    }
+  } catch (err) {
+    console.error('[wfScan] Fatal error:', err);
+    updateProgress(`<span style="color:var(--danger);">Scan failed: ${escapeHtml(err.message || String(err))}</span>`);
+  }
+}
+
+function wfToggleAllCities(checked) {
+  const st = getWfState(wfCurrentEvent);
+  if (checked) {
+    st.selectedCities = st.scanResults.filter(c => c.peakUH >= 0.07).map(c => ({
+      city: c.city, fleetName: c.fleetName, country: c.country,
+      timeStart: c.peakBlocks !== '-' ? c.peakBlocks.split('–')[0] : '08',
+      timeEnd: c.peakBlocks !== '-' ? c.peakBlocks.split(',')[0]?.split('–')[1] || '22' : '22',
+      boost: c.boost ? Math.round(c.boost * 100) : 40,
+      predictedSpend: c.predictedTotal, lySpend: c.lyTotalSpend,
+    }));
+  } else {
+    st.selectedCities = [];
+  }
+  renderWorkflow();
+}
+
+function wfToggleCity(idx) {
+  const st = getWfState(wfCurrentEvent);
+  const c = st.scanResults[idx];
+  const existIdx = st.selectedCities.findIndex(s => s.city === c.city);
+  if (existIdx >= 0) {
+    st.selectedCities.splice(existIdx, 1);
+  } else {
+    st.selectedCities.push({
+      city: c.city, fleetName: c.fleetName, country: c.country,
+      timeStart: c.peakBlocks !== '-' ? c.peakBlocks.split('–')[0] : '08',
+      timeEnd: c.peakBlocks !== '-' ? c.peakBlocks.split(',')[0]?.split('–')[1] || '22' : '22',
+      boost: c.boost ? Math.round(c.boost * 100) : 40,
+      predictedSpend: c.predictedTotal, lySpend: c.lyTotalSpend,
+    });
+  }
+  renderWorkflow();
+}
+
+function wfUpdateCitySelection(idx) {
+  const st = getWfState(wfCurrentEvent);
+  const c = st.scanResults[idx];
+  const sel = st.selectedCities.find(s => s.city === c.city);
+  if (!sel) return;
+  const tsEl = document.getElementById(`wfTS${idx}`);
+  const teEl = document.getElementById(`wfTE${idx}`);
+  const boostEl = document.getElementById(`wfBoost${idx}`);
+  if (tsEl) sel.timeStart = tsEl.value;
+  if (teEl) sel.timeEnd = teEl.value;
+  if (boostEl) sel.boost = parseInt(boostEl.value) || 40;
+}
+
+function wfConfirmActivations() {
+  const st = getWfState(wfCurrentEvent);
+  if (st.selectedCities.length === 0) { alert('Select at least one city.'); return; }
+  st.planConfirmed = true;
+  st.opsStep = Math.max(st.opsStep, 2);
+  st.activationDecision = 'Approve';
+  st.activationBudget = Math.round(st.selectedCities.reduce((s, c) => s + (c.predictedSpend || 0), 0));
+  renderWorkflow();
+}
+
+function wfFinalizePlan() {
+  const st = getWfState(wfCurrentEvent);
+  st.opsStep = Math.max(st.opsStep, 3);
+  renderWorkflow();
+}
+
+// --- Planning Doc ---
+
+function renderPlanDocPreview(ev, st) {
+  const dateStr = ev.start ? (ev.end && ev.end !== ev.start ? ev.start + ' to ' + ev.end : ev.start) : 'TBD';
+  const totalSpend = st.selectedCities.reduce((s, c) => s + (c.predictedSpend || 0), 0);
+  const totalLY = st.selectedCities.reduce((s, c) => s + (c.lySpend || 0), 0);
+
+  let html = `<div style="background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:12px;">`;
+  html += `<h4 style="margin:0 0 8px;">Activation Plan: ${escapeHtml(ev.name)}</h4>`;
+  html += `<p style="margin:0 0 4px;"><strong>Dates:</strong> ${dateStr} | <strong>Countries:</strong> ${escapeHtml(ev.country || '')}</p>`;
+  html += `<p style="margin:0 0 12px;"><strong>Total Budget:</strong> ${fmtEur(totalSpend)} | <strong>LY Total:</strong> ${fmtEur(totalLY)} | <strong>Cities:</strong> ${st.selectedCities.length}</p>`;
+  html += `<table style="width:100%;border-collapse:collapse;font-size:11px;">
+    <thead><tr style="border-bottom:2px solid var(--border);text-align:left;">
+      <th style="padding:4px;">City</th><th>Country</th><th>Window</th><th>Boost</th><th>Pred. Spend</th><th>LY Spend</th>
+    </tr></thead><tbody>`;
+  st.selectedCities.forEach(c => {
+    html += `<tr style="border-bottom:1px solid var(--border);">
+      <td style="padding:3px 4px;font-weight:600;">${escapeHtml(c.city)}</td>
+      <td>${c.country || ''}</td>
+      <td>${c.timeStart}:00–${c.timeEnd}:00</td>
+      <td>${c.boost}%</td>
+      <td>${c.predictedSpend > 0 ? fmtEur(c.predictedSpend) : '-'}</td>
+      <td>${c.lySpend > 0 ? fmtEur(c.lySpend) : '-'}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  return html;
+}
+
+function wfCopyPlanToClipboard() {
+  const ev = wfCurrentEvent;
+  const st = getWfState(ev);
+  const dateStr = ev.start ? (ev.end && ev.end !== ev.start ? ev.start + ' to ' + ev.end : ev.start) : 'TBD';
+  const totalSpend = st.selectedCities.reduce((s, c) => s + (c.predictedSpend || 0), 0);
+  const totalLY = st.selectedCities.reduce((s, c) => s + (c.lySpend || 0), 0);
+
+  let text = `ACTIVATION PLAN: ${ev.name}\n`;
+  text += `Dates: ${dateStr}\nCountries: ${ev.country || ''}\n`;
+  text += `Total Budget: ${fmtEur(totalSpend)} | LY Spend: ${fmtEur(totalLY)} | Cities: ${st.selectedCities.length}\n\n`;
+  text += `City\tCountry\tWindow\tBoost\tPred. Spend\tLY Spend\n`;
+  text += `${'—'.repeat(70)}\n`;
+  st.selectedCities.forEach(c => {
+    text += `${c.city}\t${c.country || ''}\t${c.timeStart}:00–${c.timeEnd}:00\t${c.boost}%\t${c.predictedSpend > 0 ? fmtEur(c.predictedSpend) : '-'}\t${c.lySpend > 0 ? fmtEur(c.lySpend) : '-'}\n`;
+  });
+
+  // Also copy as HTML for rich paste into Google Docs
+  let richHtml = `<h2>Activation Plan: ${escapeHtml(ev.name)}</h2>`;
+  richHtml += `<p><b>Dates:</b> ${dateStr} | <b>Countries:</b> ${escapeHtml(ev.country || '')}</p>`;
+  richHtml += `<p><b>Total Budget:</b> ${fmtEur(totalSpend)} | <b>LY Spend:</b> ${fmtEur(totalLY)} | <b>Cities:</b> ${st.selectedCities.length}</p>`;
+  richHtml += `<table border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse;"><tr><th>City</th><th>Country</th><th>Window</th><th>Boost</th><th>Pred. Spend</th><th>LY Spend</th></tr>`;
+  st.selectedCities.forEach(c => {
+    richHtml += `<tr><td>${escapeHtml(c.city)}</td><td>${c.country || ''}</td><td>${c.timeStart}:00–${c.timeEnd}:00</td><td>${c.boost}%</td><td>${c.predictedSpend > 0 ? fmtEur(c.predictedSpend) : '-'}</td><td>${c.lySpend > 0 ? fmtEur(c.lySpend) : '-'}</td></tr>`;
+  });
+  richHtml += `</table>`;
+
+  const blob = new Blob([richHtml], { type: 'text/html' });
+  const item = new ClipboardItem({ 'text/html': blob, 'text/plain': new Blob([text], { type: 'text/plain' }) });
+  navigator.clipboard.write([item]).then(() => alert('Plan copied to clipboard! Paste into Google Docs.')).catch(() => {
+    navigator.clipboard.writeText(text).then(() => alert('Plan copied as plain text.'));
+  });
+}
+
+// --- Post-Event Actuals ---
+
+async function wfPullActuals() {
+  const ev = wfCurrentEvent;
+  const st = getWfState(ev);
+  const tyStart = ev.start;
+  const tyEnd = ev.end || ev.start;
+
+  const lane = document.getElementById('wfOpsLane');
+  const step4body = lane.querySelectorAll('.wf-step')[3]?.querySelector('.wf-step-body');
+  if (step4body) step4body.innerHTML = '<p>Pulling actuals from Snowflake...</p>';
+
+  try {
+    const actuals = [];
+    const fxRate = getCurrencyRate((ev.country || '').split(',')[0]?.trim() || '');
+
+    for (const sel of st.selectedCities) {
+      const cc = sel.country || (ev.country || '').split(',')[0]?.trim() || '';
+      const cityFxRate = getCurrencyRate(cc);
+      const sql = buildActualsSQL(cc, sel.fleetName, tyStart, tyEnd);
+      const resp = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql }) });
+      const data = await resp.json();
+      const rows = data.rows || [];
+
+      let totalUndersupply = 0, totalIdeal = 0, totalOrders = 0, totalActCost = 0, totalBonusCost = 0;
+      for (const row of rows) {
+        totalUndersupply += Number(row[0]) || 0;
+        totalIdeal += Number(row[1]) || 0;
+        totalOrders += Number(row[2]) || 0;
+        totalActCost += Number(row[3]) || 0;
+        totalBonusCost += Number(row[4]) || 0;
+      }
+      const actualUH = totalIdeal > 0 ? totalUndersupply / totalIdeal : 0;
+      const actualSpend = (totalActCost + totalBonusCost) / cityFxRate;
+
+      actuals.push({
+        city: sel.city, country: cc,
+        actualUH, actualSpend, actualOrders: totalOrders,
+        predictedUH: st.scanResults?.find(r => r.city === sel.city)?.peakUH || 0,
+        predictedSpend: sel.predictedSpend || 0,
+      });
+    }
+
+    st.actuals = actuals;
+    st.actualsLoaded = true;
+    st.opsStep = Math.max(st.opsStep, 4);
+    renderWorkflow();
+  } catch (err) {
+    if (step4body) step4body.innerHTML = `<p style="color:var(--danger);">Failed to pull actuals: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function buildActualsSQL(countryCode, fleetName, startDate, endDate) {
+  const geoFilter = fleetName ? `sh.fleet_name = '${fleetName}'` : `sh.country = '${countryCode}'`;
+  return `SELECT
+    SUM(GREATEST(0, sh.ideal_hours - sh.supply_hours)) AS undersupply_hours,
+    SUM(sh.ideal_hours) AS ideal_hours,
+    SUM(sh.number_deliveries) AS orders,
+    COALESCE(SUM(fm.activation_cost), 0) AS act_cost,
+    COALESCE(SUM(fm.bonus_cost), 0) AS bonus_cost
+  FROM courier.fleet_supply_hours sh
+  LEFT JOIN courier.fleet_metrics fm
+    ON fm.fleet_name = sh.fleet_name AND fm.report_timestamp = sh.report_time_local AND fm.period = 'hour'
+  WHERE ${geoFilter}
+    AND sh.report_time_local >= TO_TIMESTAMP('${startDate}')
+    AND sh.report_time_local < DATEADD('day', 1, TO_TIMESTAMP('${endDate}'))`;
+}
+
+// --- Post-Mortem ---
+
+function renderPostMortemPreview(ev, st) {
+  if (!st.actuals || st.actuals.length === 0) return '<p>No actuals data available.</p>';
+
+  let html = `<div style="background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:12px;">`;
+  html += `<h4 style="margin:0 0 8px;">Post-Mortem: ${escapeHtml(ev.name)}</h4>`;
+  html += `<table style="width:100%;border-collapse:collapse;font-size:11px;">
+    <thead><tr style="border-bottom:2px solid var(--border);text-align:left;">
+      <th style="padding:4px;">City</th><th>Pred. UH%</th><th>Actual UH%</th><th>Delta</th><th>Pred. Spend</th><th>Actual Spend</th><th>Delta</th><th>Orders</th>
+    </tr></thead><tbody>`;
+
+  let totalPredSpend = 0, totalActSpend = 0;
+  st.actuals.forEach(a => {
+    const uhDelta = a.actualUH - a.predictedUH;
+    const spendDelta = a.actualSpend - a.predictedSpend;
+    const uhColor = Math.abs(uhDelta) > 0.05 ? (uhDelta > 0 ? 'var(--danger)' : 'var(--success)') : '';
+    const spendColor = Math.abs(spendDelta) > 100 ? (spendDelta > 0 ? 'var(--danger)' : 'var(--success)') : '';
+    totalPredSpend += a.predictedSpend;
+    totalActSpend += a.actualSpend;
+    html += `<tr style="border-bottom:1px solid var(--border);">
+      <td style="padding:3px 4px;font-weight:600;">${escapeHtml(a.city)}</td>
+      <td>${(a.predictedUH * 100).toFixed(1)}%</td>
+      <td>${(a.actualUH * 100).toFixed(1)}%</td>
+      <td style="color:${uhColor};font-weight:600;">${uhDelta >= 0 ? '+' : ''}${(uhDelta * 100).toFixed(1)}%</td>
+      <td>${a.predictedSpend > 0 ? fmtEur(a.predictedSpend) : '-'}</td>
+      <td>${a.actualSpend > 0 ? fmtEur(a.actualSpend) : '-'}</td>
+      <td style="color:${spendColor};font-weight:600;">${spendDelta >= 0 ? '+' : ''}${fmtEur(Math.abs(spendDelta))}</td>
+      <td>${a.actualOrders.toLocaleString()}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+
+  const totalDelta = totalActSpend - totalPredSpend;
+  html += `<div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:6px;">
+    <strong>Total:</strong> Predicted ${fmtEur(totalPredSpend)} vs Actual ${fmtEur(totalActSpend)}
+    <span style="margin-left:8px;font-weight:600;color:${totalDelta > 0 ? 'var(--danger)' : 'var(--success)'};">(${totalDelta >= 0 ? '+' : ''}${fmtEur(Math.abs(totalDelta))})</span>
+  </div>`;
+
+  // Auto-generated takeaways
+  const overPredicted = st.actuals.filter(a => a.predictedSpend > a.actualSpend * 1.3);
+  const underPredicted = st.actuals.filter(a => a.actualSpend > a.predictedSpend * 1.3);
+  if (overPredicted.length > 0 || underPredicted.length > 0) {
+    html += `<div style="margin-top:8px;font-size:11px;">`;
+    if (overPredicted.length > 0) html += `<p style="color:var(--success);margin:2px 0;">Model over-predicted spend in: ${overPredicted.map(a => a.city).join(', ')}</p>`;
+    if (underPredicted.length > 0) html += `<p style="color:var(--danger);margin:2px 0;">Model under-predicted spend in: ${underPredicted.map(a => a.city).join(', ')}</p>`;
+    html += `</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function wfCopyPostMortemToClipboard() {
+  const ev = wfCurrentEvent;
+  const st = getWfState(ev);
+  const dateStr = ev.start ? (ev.end && ev.end !== ev.start ? ev.start + ' to ' + ev.end : ev.start) : 'TBD';
+
+  let text = `POST-MORTEM: ${ev.name}\n`;
+  text += `Dates: ${dateStr}\nCountries: ${ev.country || ''}\n\n`;
+  text += `City\tPred UH%\tActual UH%\tDelta UH\tPred Spend\tActual Spend\tDelta Spend\tOrders\n`;
+  text += `${'—'.repeat(90)}\n`;
+
+  let totalPred = 0, totalAct = 0;
+  st.actuals.forEach(a => {
+    const uhD = a.actualUH - a.predictedUH;
+    const spD = a.actualSpend - a.predictedSpend;
+    totalPred += a.predictedSpend; totalAct += a.actualSpend;
+    text += `${a.city}\t${(a.predictedUH*100).toFixed(1)}%\t${(a.actualUH*100).toFixed(1)}%\t${uhD>=0?'+':''}${(uhD*100).toFixed(1)}%\t${fmtEur(a.predictedSpend)}\t${fmtEur(a.actualSpend)}\t${spD>=0?'+':''}${fmtEur(Math.abs(spD))}\t${a.actualOrders}\n`;
+  });
+  text += `\nTOTAL: Predicted ${fmtEur(totalPred)} vs Actual ${fmtEur(totalAct)} (${totalAct-totalPred>=0?'+':''}${fmtEur(Math.abs(totalAct-totalPred))})\n`;
+
+  let richHtml = `<h2>Post-Mortem: ${escapeHtml(ev.name)}</h2>`;
+  richHtml += `<p><b>Dates:</b> ${dateStr} | <b>Countries:</b> ${escapeHtml(ev.country || '')}</p>`;
+  richHtml += `<table border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse;"><tr><th>City</th><th>Pred UH%</th><th>Actual UH%</th><th>Delta</th><th>Pred Spend</th><th>Actual Spend</th><th>Delta</th><th>Orders</th></tr>`;
+  st.actuals.forEach(a => {
+    const uhD = a.actualUH - a.predictedUH;
+    const spD = a.actualSpend - a.predictedSpend;
+    richHtml += `<tr><td>${escapeHtml(a.city)}</td><td>${(a.predictedUH*100).toFixed(1)}%</td><td>${(a.actualUH*100).toFixed(1)}%</td><td>${uhD>=0?'+':''}${(uhD*100).toFixed(1)}%</td><td>${fmtEur(a.predictedSpend)}</td><td>${fmtEur(a.actualSpend)}</td><td>${spD>=0?'+':''}${fmtEur(Math.abs(spD))}</td><td>${a.actualOrders}</td></tr>`;
+  });
+  richHtml += `</table><p><b>Total:</b> Predicted ${fmtEur(totalPred)} vs Actual ${fmtEur(totalAct)}</p>`;
+
+  const blob = new Blob([richHtml], { type: 'text/html' });
+  const item = new ClipboardItem({ 'text/html': blob, 'text/plain': new Blob([text], { type: 'text/plain' }) });
+  navigator.clipboard.write([item]).then(() => alert('Post-mortem copied to clipboard! Paste into Google Docs.')).catch(() => {
+    navigator.clipboard.writeText(text).then(() => alert('Post-mortem copied as plain text.'));
+  });
+}
+
 // --- Merge actions ---
 
 function showPreEventPlan() {
@@ -1713,33 +2175,50 @@ function showPreEventPlan() {
   const content = document.getElementById('wfPlanContent');
 
   const sev = st.severityAuto || ev.severity || 'TBD';
-  const fs = st.forecastSummary || {};
-  const dec = st.activationDecision || 'Pending';
-  const budget = st.activationBudget ? parseInt(st.activationBudget).toLocaleString() + ' EUR' : 'N/A';
   const dateStr = ev.start ? (ev.end && ev.end !== ev.start ? ev.start + ' to ' + ev.end : ev.start) : 'TBD';
+  const totalSpend = st.selectedCities.reduce((s, c) => s + (c.predictedSpend || 0), 0);
+  const totalLY = st.selectedCities.reduce((s, c) => s + (c.lySpend || 0), 0);
+
+  let citiesTable = '';
+  if (st.selectedCities.length > 0) {
+    citiesTable = `<table class="wf-summary-table" style="margin-top:16px;">
+      <tr><th>City</th><th>Country</th><th>Window</th><th>Boost</th><th>Pred. Spend</th><th>LY Spend</th></tr>`;
+    st.selectedCities.forEach(c => {
+      citiesTable += `<tr>
+        <td><strong>${escapeHtml(c.city)}</strong></td>
+        <td>${c.country || ''}</td>
+        <td>${c.timeStart}:00–${c.timeEnd}:00</td>
+        <td>${c.boost}%</td>
+        <td>${c.predictedSpend > 0 ? fmtEur(c.predictedSpend) : '-'}</td>
+        <td>${c.lySpend > 0 ? fmtEur(c.lySpend) : '-'}</td>
+      </tr>`;
+    });
+    citiesTable += `</table>`;
+  }
 
   content.innerHTML = `
     <table class="wf-summary-table">
       <tr><th colspan="4">Event Details</th></tr>
       <tr><td><strong>Event</strong></td><td>${escapeHtml(ev.name)}</td><td><strong>Dates</strong></td><td>${dateStr}</td></tr>
-      <tr><td><strong>Country</strong></td><td>${escapeHtml(ev.country)}</td><td><strong>City</strong></td><td>${escapeHtml(ev.city)}</td></tr>
-      <tr><td><strong>Severity</strong></td><td><span class="cal-badge ${severityClass(sev)}">${sev}</span></td><td><strong>Type</strong></td><td>${escapeHtml(ev.type || '')}</td></tr>
+      <tr><td><strong>Country</strong></td><td>${escapeHtml(ev.country)}</td><td><strong>Severity</strong></td><td><span class="cal-badge ${severityClass(sev)}">${sev}</span></td></tr>
     </table>
     <table class="wf-summary-table" style="margin-top:16px;">
-      <tr><th colspan="4">Operations Lane</th></tr>
-      <tr><td><strong>Predicted Orders</strong></td><td>${Math.round(fs.predictedOrders || 0).toLocaleString()}/day</td>
-          <td><strong>Predicted UH%</strong></td><td>${((fs.predictedUH || 0)*100).toFixed(1)}%</td></tr>
-      <tr><td><strong>Predicted Cost</strong></td><td>${Math.round(fs.predictedCost || 0).toLocaleString()} EUR</td>
-          <td><strong>Timeframes</strong></td><td>${fs.timeframes || 'None'}</td></tr>
-      <tr><td><strong>Decision</strong></td><td style="font-weight:700;">${dec}</td>
-          <td><strong>Budget</strong></td><td style="font-weight:700;">${budget}</td></tr>
+      <tr><th colspan="4">Activation Summary</th></tr>
+      <tr><td><strong>Cities</strong></td><td>${st.selectedCities.length}</td>
+          <td><strong>Total Budget</strong></td><td style="font-weight:700;">${fmtEur(totalSpend)}</td></tr>
+      <tr><td><strong>LY Total Spend</strong></td><td>${fmtEur(totalLY)}</td>
+          <td><strong>Decision</strong></td><td style="font-weight:700;">${st.activationDecision || 'Approved'}</td></tr>
     </table>
+    ${citiesTable}
     <table class="wf-summary-table" style="margin-top:16px;">
       <tr><th colspan="4">Commercial &amp; Support Lane</th></tr>
       <tr><td><strong>Comms Planning</strong></td><td>${st.commercialSteps[0] ? 'Done' : 'Pending'}</td>
           <td><strong>City States</strong></td><td>${st.commercialSteps[1] ? 'Done' : 'Pending'}</td></tr>
       <tr><td><strong>Support Prep</strong></td><td>${st.commercialSteps[2] ? 'Done' : 'Pending'}</td><td></td><td></td></tr>
-    </table>`;
+    </table>
+    <div style="margin-top:12px;">
+      <button class="wf-btn primary" onclick="wfCopyPlanToClipboard()">Copy Plan to Clipboard</button>
+    </div>`;
 
   plan.classList.remove('hidden');
   plan.scrollIntoView({ behavior: 'smooth' });
@@ -1747,15 +2226,24 @@ function showPreEventPlan() {
 
 function showPostMortem() {
   const ev = wfCurrentEvent;
+  const st = getWfState(ev);
   const pm = document.getElementById('wfPostMortemView');
   const content = document.getElementById('wfPostMortemContent');
 
-  content.innerHTML = `
-    <div class="wf-placeholder" style="padding:30px;">
-      <p style="font-size:14px;font-weight:600;margin-bottom:8px;">Post-Mortem for ${escapeHtml(ev.name)}</p>
-      <p>Post-mortem template will be configured based on your existing format.</p>
-      <p style="margin-top:12px;font-size:12px;">This section will auto-populate with actual vs. predicted data from Snowflake once the template is provided.</p>
+  if (st.actualsLoaded && st.actuals && st.actuals.length > 0) {
+    content.innerHTML = renderPostMortemPreview(ev, st) + `<div style="margin-top:12px;">
+      <button class="wf-btn primary" onclick="wfCopyPostMortemToClipboard()">Copy to Clipboard</button>
     </div>`;
+  } else {
+    content.innerHTML = `
+      <div style="padding:20px;text-align:center;">
+        <p style="font-size:14px;font-weight:600;margin-bottom:8px;">Post-Mortem for ${escapeHtml(ev.name)}</p>
+        <p>Actuals have not been pulled yet. Use Step 4 in the ops lane to pull data from Snowflake first.</p>
+        <div style="margin-top:12px;">
+          <button class="wf-btn primary" onclick="wfPullActuals()">Pull Actuals Now</button>
+        </div>
+      </div>`;
+  }
 
   pm.classList.remove('hidden');
   pm.scrollIntoView({ behavior: 'smooth' });
